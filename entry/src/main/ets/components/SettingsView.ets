@@ -145,7 +145,7 @@ export struct SettingsView {
       }
       .width('100%')
       .height(52)
-      .padding({ left: 20, right: 16 })
+      .padding({ left: 16, right: 16 })
 
       Scroll() {
         Column() {
@@ -260,7 +260,7 @@ export struct SettingsView {
             .margin({ top: 24, bottom: 24 })
         }
         .width('100%')
-        .padding({ left: 20, right: 20 })
+        .padding({ left: 16, right: 16 })
       }
       .width('100%')
       .layoutWeight(1)

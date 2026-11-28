@@ -190,11 +190,11 @@ struct Index {
   bottomTab(index: number, label: string, icon: Resource) {
     Column({ space: 3 }) {
       Image(icon)
-        .width(20)
-        .height(20)
+        .width(24)
+        .height(24)
         .fillColor(this.store.activeTab === index ? $r('app.color.brand_primary') : $r('app.color.text_tertiary'))
       Text(label)
-        .fontSize(10)
+        .fontSize(11)
         .fontWeight(this.store.activeTab === index ? FontWeight.Medium : FontWeight.Normal)
         .fontColor(this.store.activeTab === index ? $r('app.color.brand_primary') : $r('app.color.text_tertiary'))
     }
@@ -403,7 +403,7 @@ struct Index {
             this.bottomTab(2, '设置', $r('app.media.ic_settings'))
           }
           .width('100%')
-          .height(58)
+          .height(56)
           .backgroundColor($r('app.color.tab_bar'))
           .backdropBlur(20)
           .border({ width: { top: 0.5 }, color: $r('app.color.border_hairline') })

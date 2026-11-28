@@ -59,50 +59,25 @@ export struct MeetingsView {
     }
     .width('100%')
     .height(52)
-    .padding({ left: 20, right: 16 })
+    .padding({ left: 16, right: 16 })
   }
 
   @Builder
   searchBar() {
-    Stack({ alignContent: Alignment.Start }) {
-      Row()
+    Column() {
+      Search({ value: this.store.searchQuery, placeholder: '搜索纪要、发言人' })
         .width('100%')
-        .height(36)
-        .borderRadius(18)
+        .height(40)
+        .borderRadius(20)
         .backgroundColor($r('app.color.fill_quaternary'))
-      Row({ space: 8 }) {
-        Image($r('app.media.ic_search'))
-          .width(16)
-          .height(16)
-          .fillColor($r('app.color.text_tertiary'))
-        TextInput({ text: this.store.searchQuery, placeholder: '搜索纪要、发言人' })
-          .layoutWeight(1)
-          .height(36)
-          .padding(0)
-          .fontSize(13.5)
-          .fontColor($r('app.color.text_primary'))
-          .placeholderColor($r('app.color.text_tertiary'))
-          .backgroundColor(Color.Transparent)
-          .onChange((value: string) => this.store.setSearchQuery(value))
-        if (this.store.searchQuery.length > 0) {
-          Button({ type: ButtonType.Circle }) {
-            Image($r('app.media.ic_close'))
-              .width(11)
-              .height(11)
-              .fillColor($r('app.color.text_tertiary'))
-          }
-          .width(22)
-          .height(22)
-          .backgroundColor($r('app.color.fill_strong'))
-          .onClick(() => this.store.clearSearch())
-        }
-      }
-      .width('100%')
-      .height(36)
-      .padding({ left: 12, right: 8 })
+        .placeholderFont({ size: 13.5 })
+        .textFont({ size: 13.5 })
+        .fontColor($r('app.color.text_primary'))
+        .placeholderColor($r('app.color.text_tertiary'))
+        .onChange((value: string) => this.store.setSearchQuery(value))
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 4 })
+    .padding({ left: 16, right: 16, top: 4 })
   }
 
   @Builder
@@ -214,7 +189,7 @@ export struct MeetingsView {
         }
       }
       .width('100%')
-      .padding({ left: 20, right: 20, bottom: 24 })
+      .padding({ left: 16, right: 16, bottom: 24 })
     }
       .align(Alignment.Top)
     .width('100%')
@@ -237,7 +212,7 @@ export struct MeetingsView {
         })
       }
       .width('100%')
-      .padding({ left: 20, right: 20, top: 12, bottom: 2 })
+      .padding({ left: 16, right: 16, top: 12, bottom: 2 })
 
       this.list()
     }

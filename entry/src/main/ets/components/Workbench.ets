@@ -27,7 +27,7 @@ export struct WorkbenchView {
           LockBadge({ processing: this.store.processing, onTap: () => this.store.openSecuritySheet() })
         }
         if (this.store.activeMeeting) {
-          Text(this.store.activeMeeting.hasDocument ? '已成稿 · 端侧生成' : '端侧转写 · 数据不出设备')
+          Text(this.store.activeMeeting.hasDocument ? '已成稿 · 本机生成' : '离线转写 · 加密存储')
             .fontSize(11)
             .fontColor($r('app.color.text_tertiary'))
             .maxLines(1)
@@ -37,7 +37,7 @@ export struct WorkbenchView {
       .alignItems(HorizontalAlign.Start)
 
       CircleIconButton({
-        icon: $r('app.media.ic_sparkle'), label: '脱敏润色', diameter: 36, iconSize: 18,
+        icon: $r('app.media.ic_polish'), label: '脱敏润色', diameter: 36, iconSize: 18,
         onTap: () => this.store.openPolish()
       })
       CircleIconButton({
@@ -47,7 +47,7 @@ export struct WorkbenchView {
     }
     .width('100%')
     .height(56)
-    .padding({ left: 20, right: 16 })
+    .padding({ left: 16, right: 16 })
     .backgroundColor($r('app.color.bg_canvas'))
   }
 
@@ -77,7 +77,7 @@ export struct WorkbenchView {
             .maxLines(2)
         }
         .width('100%')
-        .padding({ left: 20, right: 20, bottom: 6 })
+        .padding({ left: 16, right: 16, bottom: 6 })
       }
       if (this.store.activeMeeting === null) {
         EmptyState({
@@ -101,7 +101,7 @@ export struct WorkbenchView {
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ left: 20, right: 20, bottom: 16 })
+        .padding({ left: 16, right: 16, bottom: 16 })
       } else {
         AcousticCanvas({ store: this.store, compact: false })
         Row() {
@@ -111,7 +111,7 @@ export struct WorkbenchView {
           })
         }
         .width('100%')
-        .padding({ left: 20, right: 20, top: 10, bottom: 6 })
+        .padding({ left: 16, right: 16, top: 10, bottom: 6 })
 
         Column() {
           if (this.store.workbenchMode === 'stream') {
@@ -122,7 +122,7 @@ export struct WorkbenchView {
         }
         .width('100%')
         .layoutWeight(1)
-        .padding({ left: 20, right: 20, bottom: 8 })
+        .padding({ left: 16, right: 16, bottom: 8 })
       }
     }
     .width('100%')
@@ -330,26 +330,19 @@ export struct AcousticCanvas {
 
         Blank()
 
-        Button() {
-          Text(this.store.recordingState === 'idle'
-            ? (this.store.workbenchMode === 'stream' ? '成稿' : '转写')
-            : '完成')
+        if (this.store.recordingState !== 'idle') {
+          Button('完成')
+            .height(32)
+            .padding({ left: 14, right: 14 })
+            .borderRadius(16)
             .fontSize(12.5)
             .fontWeight(FontWeight.Medium)
-            .fontColor(this.store.recordingState === 'idle' ? $r('app.color.brand_primary') : $r('app.color.text_secondary'))
+            .fontColor($r('app.color.text_secondary'))
+            .backgroundColor($r('app.color.fill_quaternary'))
+            .onClick(() => this.store.finishRecording())
+        } else {
+          Blank().width(64)
         }
-        .height(32)
-        .padding({ left: 14, right: 14 })
-        .borderRadius(16)
-        .backgroundColor(this.store.recordingState === 'idle' ? $r('app.color.brand_soft') : $r('app.color.fill_quaternary'))
-        .onClick(() => {
-          if (this.store.recordingState === 'idle') {
-            if (this.store.workbenchMode === 'stream') this.store.setWorkbenchMode('doc');
-            else this.store.setWorkbenchMode('stream');
-          } else {
-            this.store.finishRecording();
-          }
-        })
       }
       .width('100%')
     }
@@ -745,7 +738,7 @@ export struct DocPaper {
       }
     }
     .width('100%')
-    .padding({ left: 20, right: 20, top: 14, bottom: 24 })
+    .padding({ left: 16, right: 16, top: 14, bottom: 24 })
     .alignItems(HorizontalAlign.Start)
   }
 

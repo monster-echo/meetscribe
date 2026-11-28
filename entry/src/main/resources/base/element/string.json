@@ -1,0 +1,44 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "密记：端侧会议转写与公文写作"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "密记 MeetScribe 主入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "密记"
+    },
+    {
+      "name": "reason_microphone",
+      "value": "用于采集会议现场语音，在本机完成离线转写，音频不会上传"
+    },
+    {
+      "name": "reason_calendar",
+      "value": "用于把会议中抽取的督办事项写入系统日历提醒"
+    },
+    {
+      "name": "widget_record_name",
+      "value": "一键会议记录"
+    },
+    {
+      "name": "widget_record_desc",
+      "value": "桌面一点即开始端侧离线录音"
+    },
+    {
+      "name": "backup_label",
+      "value": "密记本地数据备份"
+    },
+    {
+      "name": "shortcut_start_record",
+      "value": "开始会议录音"
+    },
+    {
+      "name": "shortcut_search",
+      "value": "检索预算会议"
+    }
+  ]
+}

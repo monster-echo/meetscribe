@@ -1,0 +1,7 @@
+{
+  "float": [
+    { "name": "page_gutter", "value": "16vp" },
+    { "name": "card_radius", "value": "16vp" },
+    { "name": "sheet_radius", "value": "28vp" }
+  ]
+}

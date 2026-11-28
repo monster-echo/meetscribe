@@ -1,0 +1,29 @@
+{
+  "color": [
+    { "name": "start_window_background", "value": "#000000" },
+    { "name": "bg_canvas", "value": "#000000" },
+    { "name": "bg_surface", "value": "#17181A" },
+    { "name": "bg_elevated", "value": "#222326" },
+    { "name": "bg_paper", "value": "#17181A" },
+    { "name": "text_primary", "value": "#F2F3F5" },
+    { "name": "text_secondary", "value": "#8F959E" },
+    { "name": "text_tertiary", "value": "#5F6670" },
+    { "name": "border_hairline", "value": "#14FFFFFF" },
+    { "name": "fill_quaternary", "value": "#12FFFFFF" },
+    { "name": "fill_strong", "value": "#1FFFFFFF" },
+    { "name": "brand_primary", "value": "#4C88FF" },
+    { "name": "brand_soft", "value": "#264C88FF" },
+    { "name": "brand_faint", "value": "#1A4C88FF" },
+    { "name": "record_red", "value": "#E5484D" },
+    { "name": "record_soft", "value": "#29E5484D" },
+    { "name": "tab_bar", "value": "#EB17181A" },
+    { "name": "mask", "value": "#8C000000" },
+    { "name": "entity_bg", "value": "#1F4C88FF" },
+    { "name": "doc_rule_red", "value": "#E5484D" },
+    { "name": "success", "value": "#34D399" },
+    { "name": "warning", "value": "#FBBF24" },
+    { "name": "chevron", "value": "#5F6670" },
+    { "name": "white", "value": "#FFFFFF" },
+    { "name": "transparent", "value": "#00000000" }
+  ]
+}

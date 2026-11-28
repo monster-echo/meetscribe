@@ -1,0 +1,8 @@
+{
+  "allowToBackupRestore": true,
+  "includes": [
+    "database/",
+    "preferences/",
+    "files/vault/"
+  ]
+}

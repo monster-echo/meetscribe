@@ -1,0 +1,22 @@
+{
+  "forms": [
+    {
+      "name": "recordCard",
+      "displayName": "$string:widget_record_name",
+      "description": "$string:widget_record_desc",
+      "src": "./ets/widget/pages/RecordCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDynamic": true,
+      "isDefault": true,
+      "updateEnabled": true,
+      "updateDuration": 1,
+      "defaultDimension": "2*2",
+      "supportDimensions": [ "2*2" ]
+    }
+  ]
+}

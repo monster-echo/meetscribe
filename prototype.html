@@ -1,0 +1,2528 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>密记 MeetScribe · HarmonyOS NEXT 原生原型</title>
+<style>
+  /* ==========================================================================
+     1. Design System Tokens — Workbench (shadcn/ui Zinc) & App (Feishu Slate)
+     ========================================================================== */
+  :root,
+  [data-theme="light"] {
+    /* Workbench Outer Canvas (Iron Law 1) */
+    --wb-bg: #F4F4F5;
+    --wb-header: #FFFFFF;
+    --wb-border: #E4E4E7;
+    --wb-text: #18181B;
+    --wb-muted: #71717A;
+    --wb-seg-bg: #F4F4F5;
+    --wb-seg-active: #FFFFFF;
+    --wb-btn-hover: #F4F4F5;
+    --wb-bezel: #18181B;
+    --wb-bezel-ring: #D4D4D8;
+
+    /* MeetScribe App Internal Palette (Feishu Slate + Physical Record Red) */
+    --app-bg: #F5F6F7;
+    --app-card: #FFFFFF;
+    --app-elevated: #FFFFFF;
+    --app-paper: #FFFFFF;
+    --app-text: #1F2329;
+    --app-text-2: #646A73;
+    --app-text-3: #8F959E;
+    --app-sep: rgba(31, 35, 41, 0.07);
+    --app-fill: #0000000A;
+    --app-fill-strong: rgba(31, 35, 41, 0.08);
+    --app-seg-track: rgba(31, 35, 41, 0.06);
+    --app-seg-thumb: #FFFFFF;
+    --app-tabbar: rgba(255, 255, 255, 0.92);
+    --app-home-bar: rgba(31, 35, 41, 0.28);
+    --app-mask: rgba(0, 0, 0, 0.36);
+
+    /* Single Brand Accent & Physical Record Semantic */
+    --brand: #3370FF;
+    --brand-soft: rgba(51, 112, 255, 0.08);
+    --rec: #E5484D;
+    --rec-soft: rgba(229, 72, 77, 0.10);
+  }
+
+  [data-theme="dark"] {
+    /* Workbench Outer Canvas (Iron Law 1) */
+    --wb-bg: #09090B;
+    --wb-header: #121215;
+    --wb-border: #27272A;
+    --wb-text: #FAFAFA;
+    --wb-muted: #A1A1AA;
+    --wb-seg-bg: #18181B;
+    --wb-seg-active: #27272A;
+    --wb-btn-hover: #1F1F23;
+    --wb-bezel: #1C1C1F;
+    --wb-bezel-ring: #2E2E33;
+
+    /* MeetScribe App Internal Palette (Dark) */
+    --app-bg: #000000;
+    --app-card: #17181A;
+    --app-elevated: #222326;
+    --app-paper: #17181A;
+    --app-text: #F2F3F5;
+    --app-text-2: #8F959E;
+    --app-text-3: #5F6670;
+    --app-sep: rgba(255, 255, 255, 0.08);
+    --app-fill: #FFFFFF12;
+    --app-fill-strong: rgba(255, 255, 255, 0.12);
+    --app-seg-track: rgba(255, 255, 255, 0.08);
+    --app-seg-thumb: #2C2C2E;
+    --app-tabbar: rgba(23, 24, 26, 0.92);
+    --app-home-bar: rgba(255, 255, 255, 0.36);
+    --app-mask: rgba(0, 0, 0, 0.56);
+
+    /* Single Brand Accent & Physical Record Semantic */
+    --brand: #4C88FF;
+    --brand-soft: rgba(76, 136, 255, 0.14);
+    --rec: #E5484D;
+    --rec-soft: rgba(229, 72, 77, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--wb-bg); color: var(--wb-text); font-family: "HarmonyOS Sans SC", "PingFang SC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; transition: background-color 0.2s ease, color 0.2s ease; }
+  .num { font-variant-numeric: tabular-nums; }
+  button, input, textarea { font-family: inherit; color: inherit; border: none; outline: none; background: none; }
+  button { cursor: pointer; user-select: none; }
+
+  /* ==========================================================================
+     2. Workbench Header (52px Single-Line Minimalist Control Bar)
+     ========================================================================== */
+  .wb-header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    height: 52px;
+    background: var(--wb-header);
+    border-bottom: 1px solid var(--wb-border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .wb-brand { display: flex; align-items: center; gap: 10px; min-width: 160px; }
+  .wb-app-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: var(--brand);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .wb-app-name { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; color: var(--wb-text); }
+  .wb-seg { display: inline-flex; align-items: center; background: var(--wb-seg-bg); border: 1px solid var(--wb-border); border-radius: 999px; padding: 3px; gap: 2px; }
+  .wb-seg-btn { height: 28px; padding: 0 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--wb-muted); transition: background-color 0.16s ease, color 0.16s ease; }
+  .wb-seg-btn.active { background: var(--wb-seg-active); color: var(--wb-text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06); }
+  .wb-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 160px; }
+  .wb-btn {
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    border: 1px solid var(--wb-border);
+    background: var(--wb-header);
+    color: var(--wb-text);
+    font-size: 12.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease;
+  }
+
+  .wb-btn:hover { background: var(--wb-btn-hover); }
+
+  /* ==========================================================================
+     3. Stage & Device Hardware Frames
+     ========================================================================== */
+  .wb-stage { min-height: calc(100vh - 52px); display: flex; align-items: center; justify-content: center; padding: 28px 20px 36px; }
+  .stage-pane { display: none; }
+  .stage-pane.active { display: flex; align-items: center; justify-content: center; }
+  .device-frame { position: relative; background: var(--app-bg); color: var(--app-text); border: 9px solid var(--wb-bezel); box-shadow: 0 0 0 1px var(--wb-bezel-ring), 0 20px 50px rgba(0, 0, 0, 0.14); overflow: hidden; display: flex; flex-direction: column; }
+  .device-phone { width: 392px; height: 824px; border-radius: 48px; }
+  .device-fold { width: 820px; height: 690px; border-radius: 36px; }
+
+  /* Status Bar (HarmonyOS NEXT Standard) */
+  .hds-statusbar {
+    height: 40px;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--app-text);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .status-left { display: flex; align-items: center; gap: 8px; }
+  .status-right { display: flex; align-items: center; gap: 6px; }
+
+  /* Live View Capsule inside Status Bar */
+  .hds-live-capsule {
+    height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--app-text);
+    color: var(--app-bg);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 0.16s ease, opacity 0.2s ease;
+  }
+
+  .hds-live-capsule:active { transform: scale(0.95); }
+  .hds-live-capsule.hidden { display: none; }
+  .rec-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--rec); flex-shrink: 0; }
+  .rec-dot.pulsing { animation: recPulse 1.4s ease-in-out infinite; }
+
+  @keyframes recPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.32; transform: scale(0.86); }
+  }
+
+  @keyframes subtleLockPulse {
+    0%, 100% { opacity: 0.9; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.08); }
+  }
+
+  /* ==========================================================================
+     4. HarmonyOS NEXT Native Components (.hds-*) — Iron Law 4
+     ========================================================================== */
+
+  /* 4.1 Navigation Title Bar */
+  .hds-nav { height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .hds-nav-title-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .hds-nav-title { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; color: var(--app-text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hds-nav-title.compact { font-size: 18px; }
+  .hds-lock-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--app-text-2);
+    transition: background-color 0.15s ease, color 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  .hds-lock-badge:hover { background: var(--app-fill); color: var(--app-text); }
+  .hds-lock-badge.processing svg { color: var(--brand); animation: subtleLockPulse 1.6s ease-in-out infinite; }
+  .hds-nav-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .hds-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--app-fill);
+    color: var(--app-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+  }
+
+  .hds-icon-btn:active { transform: scale(0.92); background: var(--app-fill-strong); }
+
+  /* 4.2 Search Capsule */
+  .hds-search-wrap { padding: 4px 16px 10px; flex-shrink: 0; }
+  .hds-search { height: 36px; border-radius: 18px; background: var(--app-fill); padding: 0 12px; display: flex; align-items: center; gap: 8px; color: var(--app-text-3); }
+  .hds-search input { flex: 1; height: 100%; font-size: 14px; color: var(--app-text); }
+  .hds-search input::placeholder { color: var(--app-text-3); }
+  .hds-search-clear {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--app-fill-strong);
+    color: var(--app-text-2);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+
+  .hds-search-clear.visible { display: inline-flex; }
+
+  /* 4.3 SegmentButton */
+  .hds-segment-wrap { padding: 0 16px 10px; flex-shrink: 0; }
+  .hds-segment { position: relative; height: 34px; border-radius: 999px; background: var(--app-seg-track); padding: 2px; display: grid; align-items: center; }
+  .hds-segment.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .hds-segment.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .hds-segment-btn { position: relative; z-index: 1; height: 30px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--app-text-2); transition: color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease; }
+  .hds-segment-btn.active { background: var(--app-seg-thumb); color: var(--app-text); font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+  /* 4.4 SubHeader */
+  .hds-subheader { padding: 12px 20px 6px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--app-text-2); }
+  .hds-subheader-action { font-size: 13px; color: var(--brand); font-weight: 500; }
+
+  /* 4.5 ListItemGroup & ListItem */
+  .hds-list-group { margin: 0 16px 10px; background: var(--app-card); border-radius: 16px; overflow: hidden; }
+  .hds-list-item {
+    position: relative;
+    min-height: 52px;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+
+  .hds-list-item.static { cursor: default; }
+  .hds-list-item:not(.static):active { background: var(--app-fill); }
+  .hds-list-item + .hds-list-item::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; height: 0.5px; background: var(--app-sep); }
+  .hds-list-item.indent-icon + .hds-list-item.indent-icon::before { left: 48px; }
+  .hds-item-leading { width: 22px; height: 22px; color: var(--app-text-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .hds-item-main { flex: 1; min-width: 0; }
+  .hds-item-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--app-text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hds-item-title.danger { color: var(--rec); }
+  .hds-item-meta { margin-top: 2px; font-size: 12.5px; color: var(--app-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hds-item-trailing { display: flex; align-items: center; gap: 6px; color: var(--app-text-3); font-size: 13.5px; flex-shrink: 0; }
+  .hds-item-trailing .pro-val { color: var(--brand); font-weight: 500; }
+  .hds-chevron { width: 14px; height: 14px; color: var(--app-text-3); flex-shrink: 0; }
+
+  /* HarmonyOS Standard Capsule Toggle (44x24px) */
+  .hds-toggle { position: relative; width: 44px; height: 24px; border-radius: 999px; background: var(--app-fill-strong); transition: background-color 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); flex-shrink: 0; }
+  .hds-toggle::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .hds-toggle.on { background: var(--brand); }
+  .hds-toggle.on::after { transform: translateX(20px); }
+
+  /* 4.6 Scroll Container & Bottom TabBar (3 Tabs strictly) */
+  .app-views { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; }
+  .tab-view { display: none; flex: 1; min-height: 0; flex-direction: column; }
+  .tab-view.active { display: flex; }
+  .scroll-body { flex: 1; overflow-y: auto; padding-bottom: 18px; scrollbar-width: none; }
+  .scroll-body::-webkit-scrollbar { display: none; }
+  .hds-tabbar { height: 54px; background: var(--app-tabbar); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-top: 0.5px solid var(--app-sep); display: grid; grid-template-columns: repeat(3, 1fr); flex-shrink: 0; }
+  .hds-tab-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: var(--app-text-3);
+    font-size: 11px;
+    font-weight: 500;
+    transition: color 0.16s ease;
+  }
+
+  .hds-tab-btn.active { color: var(--brand); }
+
+  /* HarmonyOS Bottom Home Indicator (134x5px Pure Neutral, Zero Rainbow) */
+  .hds-home-area { height: 20px; background: var(--app-tabbar); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .device-fold .hds-home-area { background: var(--app-bg); border-top: 0.5px solid var(--app-sep); }
+  .hds-home-bar { width: 134px; height: 5px; border-radius: 999px; background: var(--app-home-bar); cursor: pointer; transition: opacity 0.15s ease, transform 0.15s ease; }
+  .hds-home-bar:hover { opacity: 0.85; }
+  .hds-home-bar:active { transform: scaleX(0.95); }
+
+  /* ==========================================================================
+     5. Single Custom Business Canvas: Acoustic Waveform & Studio (Iron Law 4.8)
+     ========================================================================== */
+  .acoustic-card { margin: 2px 16px 10px; padding: 14px 16px; border-radius: 16px; background: var(--app-card); border: 0.5px solid var(--app-sep); flex-shrink: 0; }
+  .acoustic-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .acoustic-timer-wrap { display: flex; align-items: center; gap: 8px; }
+  .acoustic-timer { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--app-text); }
+  .acoustic-chip {
+    height: 24px;
+    padding: 0 9px;
+    border-radius: 999px;
+    background: var(--app-fill);
+    color: var(--app-text-2);
+    font-size: 12px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wave-track { height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 3px; padding: 4px 0; cursor: pointer; user-select: none; }
+  .wave-bar { position: relative; flex: 1; min-width: 3px; border-radius: 999px; background: var(--app-fill-strong); transition: height 0.14s ease, background-color 0.14s ease; }
+  .wave-bar.played { background: var(--app-text); }
+  .wave-bar.recording-live { background: var(--rec); }
+  .wave-bar.marked::after {
+    content: "";
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+
+  .acoustic-controls { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; }
+  .studio-pill-btn {
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--app-fill);
+    color: var(--app-text);
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.12s ease, background-color 0.15s ease;
+  }
+
+  .studio-pill-btn:active { transform: scale(0.94); }
+  .studio-main-ctrl {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--app-text);
+    color: var(--app-bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s ease, background-color 0.16s ease;
+  }
+
+  .studio-main-ctrl.is-rec { background: var(--rec); color: #FFFFFF; }
+  .studio-main-ctrl:active { transform: scale(0.92); }
+
+  /* Transcript Stream View */
+  .transcript-list { padding: 2px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .seg-card { background: var(--app-card); border-radius: 14px; padding: 12px 14px; border-left: 2.5px solid transparent; cursor: pointer; transition: background-color 0.16s ease, border-color 0.16s ease; }
+  .seg-card.active { border-left-color: var(--brand); background: var(--brand-soft); }
+  .seg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 5px; }
+  .speaker-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--app-text-2); padding: 2px 6px 2px 2px; border-radius: 6px; }
+  .speaker-tag:hover { background: var(--app-fill); color: var(--app-text); }
+  .speaker-idx {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: var(--app-fill-strong);
+    color: var(--app-text);
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .seg-meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--app-text-3); }
+  .pin-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+  .seg-text { font-size: 14.5px; line-height: 1.62; color: var(--app-text); }
+  .entity-mark { border-bottom: 1px solid var(--app-text-3); padding-bottom: 0.5px; }
+
+  /* Official Document Paper View (Notion x GB/T 9704 Clean Paper) */
+  .doc-paper { margin: 2px 16px 16px; background: var(--app-paper); border-radius: 16px; border: 0.5px solid var(--app-sep); padding: 14px 16px 20px; }
+  .doc-toolbar { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 0.5px solid var(--app-sep); gap: 8px; }
+  .tpl-chips { display: flex; align-items: center; gap: 4px; }
+  .tpl-chip { height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--app-text-2); background: transparent; transition: background-color 0.15s ease, color 0.15s ease; }
+  .tpl-chip.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .doc-action-link { font-size: 12.5px; font-weight: 500; color: var(--brand); display: inline-flex; align-items: center; gap: 4px; padding: 4px 6px; border-radius: 6px; }
+  .doc-action-link:active { background: var(--brand-soft); }
+  .doc-gov-code { text-align: center; font-size: 12px; color: var(--app-text-2); margin-bottom: 6px; }
+  .doc-title { text-align: center; font-size: 17px; font-weight: 700; color: var(--app-text); line-height: 1.4; margin-bottom: 10px; }
+  .doc-red-rule { height: 1px; background: var(--rec); margin-bottom: 12px; opacity: 0.75; }
+  .doc-neutral-rule { height: 0.5px; background: var(--app-sep); margin-bottom: 12px; }
+  .doc-meta-grid { font-size: 12.5px; color: var(--app-text-2); line-height: 1.7; margin-bottom: 12px; }
+  .doc-sec-h { font-size: 14.5px; font-weight: 600; color: var(--app-text); margin: 12px 0 6px; }
+  .doc-p { font-size: 14px; line-height: 1.72; color: var(--app-text); margin-bottom: 8px; outline: none; }
+  .doc-ref {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 5px;
+    margin-left: 4px;
+    border-radius: 4px;
+    background: var(--app-fill);
+    color: var(--app-text-2);
+    font-size: 11px;
+    cursor: pointer;
+    vertical-align: baseline;
+  }
+
+  .doc-ref:hover { color: var(--brand); background: var(--brand-soft); }
+  .doc-todo-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-top: 0.5px solid var(--app-sep); font-size: 13.5px; color: var(--app-text); cursor: pointer; }
+  .doc-check {
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
+    border-radius: 5px;
+    border: 1.5px solid var(--app-text-3);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.14s ease;
+  }
+
+  .doc-todo-row.done .doc-check { background: var(--brand); border-color: var(--brand); color: #FFFFFF; }
+  .doc-todo-row.done span:last-child { color: var(--app-text-3); text-decoration: line-through; }
+  .doc-signoff { margin-top: 16px; text-align: right; font-size: 13px; color: var(--app-text-2); line-height: 1.65; }
+
+  /* Settings Footer Legal Line */
+  .settings-legal-foot { text-align: center; font-size: 11px; color: var(--app-text-3); padding: 12px 16px 24px; }
+
+  /* Empty State */
+  .empty-state { padding: 56px 24px; text-align: center; color: var(--app-text-3); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .hds-primary-btn {
+    height: 42px;
+    padding: 0 20px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: #FFFFFF;
+    font-size: 14.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: opacity 0.15s ease, transform 0.12s ease;
+  }
+
+  .hds-primary-btn.block { width: 100%; }
+  .hds-primary-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* ==========================================================================
+     6. Foldable Dual-Column Split Layout
+     ========================================================================== */
+  .fold-header { height: 48px; padding: 0 18px; border-bottom: 0.5px solid var(--app-sep); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .fold-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 46% 54%; }
+  .fold-pane-left { border-right: 0.5px solid var(--app-sep); display: flex; flex-direction: column; min-height: 0; }
+  .fold-pane-right { display: flex; flex-direction: column; min-height: 0; background: var(--app-card); }
+  .fold-mini-wave { padding: 10px 16px; border-bottom: 0.5px solid var(--app-sep); display: flex; align-items: center; gap: 10px; background: var(--app-card); }
+  .fold-mini-bars { flex: 1; height: 26px; display: flex; align-items: center; gap: 2.5px; cursor: pointer; }
+
+  /* ==========================================================================
+     7. Form Kit Service Cards & Live View Kit Stage
+     ========================================================================== */
+  .kits-grid { width: 780px; max-width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .kit-panel { background: var(--wb-header); border: 1px solid var(--wb-border); border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+  .kit-label { font-size: 12px; font-weight: 600; color: var(--wb-muted); display: flex; align-items: center; justify-content: space-between; }
+  .form-card-2x2 {
+    width: 168px;
+    height: 168px;
+    border-radius: 24px;
+    background: var(--app-card);
+    color: var(--app-text);
+    border: 0.5px solid var(--app-sep);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    margin: 4px auto;
+  }
+
+  .form-card-2x4 {
+    width: 100%;
+    border-radius: 24px;
+    background: var(--app-card);
+    color: var(--app-text);
+    border: 0.5px solid var(--app-sep);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .live-lock-card {
+    border-radius: 24px;
+    background: var(--app-card);
+    color: var(--app-text);
+    border: 0.5px solid var(--app-sep);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ==========================================================================
+     8. HDS bindSheet & CustomDialog & Toast (Iron Law 4.6 & 4.7)
+     ========================================================================== */
+  .hds-sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    background: var(--app-mask);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-end;
+    transition: opacity 0.22s ease;
+  }
+
+  .hds-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .hds-sheet {
+    width: 100%;
+    max-height: 84%;
+    background: var(--app-elevated);
+    border-radius: 28px 28px 0 0;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    overflow: hidden;
+  }
+
+  .hds-sheet-backdrop.open .hds-sheet { transform: translateY(0); }
+  .hds-sheet-handle { width: 36px; height: 4px; border-radius: 999px; background: var(--app-fill-strong); margin: 8px auto 2px; flex-shrink: 0; }
+  .hds-sheet-header { padding: 8px 18px 12px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .hds-sheet-title { font-size: 18px; font-weight: 700; color: var(--app-text); }
+  .hds-sheet-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--app-fill);
+    color: var(--app-text-2);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .hds-sheet-body { padding: 4px 18px 22px; overflow-y: auto; font-size: 14px; color: var(--app-text); }
+
+  /* CustomDialog (Centered 24px radius, 0.5px cross hairline buttons) */
+  .hds-dialog-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: var(--app-mask);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.18s ease;
+  }
+
+  .hds-dialog-backdrop.open { opacity: 1; pointer-events: auto; }
+  .hds-dialog { width: calc(100% - 40px); max-width: 340px; background: var(--app-elevated); border-radius: 24px; overflow: hidden; transform: scale(0.94); transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+  .hds-dialog-backdrop.open .hds-dialog { transform: scale(1); }
+  .hds-dialog-content { padding: 22px 20px 18px; text-align: center; }
+  .hds-dialog-title { font-size: 17px; font-weight: 700; color: var(--app-text); margin-bottom: 10px; }
+  .hds-dialog-desc { font-size: 13.5px; line-height: 1.6; color: var(--app-text-2); text-align: left; }
+  .hds-dialog-desc .inline-link { color: var(--brand); font-weight: 500; cursor: pointer; }
+  .hds-dialog-actions { display: grid; grid-template-columns: 1fr 1fr; border-top: 0.5px solid var(--app-sep); }
+  .hds-dialog-btn { height: 46px; font-size: 15px; font-weight: 500; color: var(--app-text-2); transition: background-color 0.14s ease; }
+  .hds-dialog-btn + .hds-dialog-btn { border-left: 0.5px solid var(--app-sep); }
+  .hds-dialog-btn.primary { color: var(--brand); font-weight: 600; }
+  .hds-dialog-btn.danger { color: var(--rec); font-weight: 600; }
+  .hds-dialog-btn:active { background: var(--app-fill); }
+
+  /* Toast */
+  .hds-toast {
+    position: absolute;
+    bottom: 88px;
+    left: 50%;
+    transform: translateX(-50%) translateY(8px);
+    z-index: 60;
+    background: var(--app-text);
+    color: var(--app-bg);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+
+  .hds-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Sub-components inside Sheets */
+  .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 14px; }
+  .plan-pill { border-radius: 14px; padding: 12px; border: 1.5px solid var(--app-sep); background: var(--app-card); text-align: left; cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .plan-pill.selected { border-color: var(--brand); background: var(--brand-soft); }
+  .sheet-table-group { background: var(--app-card); border-radius: 14px; border: 0.5px solid var(--app-sep); overflow: hidden; margin-bottom: 14px; }
+  .sheet-row { padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13.5px; }
+  .sheet-row + .sheet-row { border-top: 0.5px solid var(--app-sep); }
+  .clause-article h4 { font-size: 14px; font-weight: 600; margin: 12px 0 4px; color: var(--app-text); }
+  .clause-article p { font-size: 13px; line-height: 1.65; color: var(--app-text-2); }
+
+  /* Design Spec Modal (Workbench Level) */
+  .spec-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    transition: opacity 0.18s ease;
+  }
+
+  .spec-backdrop.open { opacity: 1; pointer-events: auto; }
+  .spec-modal {
+    width: 600px;
+    max-width: 100%;
+    max-height: 84vh;
+    background: var(--wb-header);
+    border: 1px solid var(--wb-border);
+    border-radius: 20px;
+    padding: 22px 24px;
+    overflow-y: auto;
+    color: var(--wb-text);
+  }
+
+  .swatch-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 18px; }
+  .swatch-item { border: 1px solid var(--wb-border); border-radius: 10px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .swatch-dot { width: 20px; height: 20px; border-radius: 6px; border: 1px solid rgba(128, 128, 128, 0.22); flex-shrink: 0; }
+
+  /* Step Dots Breathing Indicator (Show, Don't Tell) */
+  .step-dots { display: inline-flex; align-items: center; gap: 5px; }
+  .step-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--brand); animation: recPulse 1s ease-in-out infinite; }
+  .step-dots i:nth-child(2) { animation-delay: 0.2s; }
+  .step-dots i:nth-child(3) { animation-delay: 0.4s; }
+
+  @media (max-width: 860px) {
+    .wb-brand { min-width: auto; }
+    .wb-actions { min-width: auto; }
+    .device-fold { transform: scale(0.82); transform-origin: top center; }
+    .kits-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     Workbench Single-Line Header (52px)
+     ========================================================================== -->
+<header class="wb-header">
+  <div class="wb-brand">
+    <div class="wb-app-icon" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 10v4M9 6v12M13 8v8M17 5v14M21 10v4"/></svg>
+    </div>
+    <span class="wb-app-name">密记 MeetScribe</span>
+  </div>
+
+  <nav class="wb-seg" aria-label="视图切换">
+    <button class="wb-seg-btn active" data-stage="phone">手机</button>
+    <button class="wb-seg-btn" data-stage="fold">折叠屏双栏</button>
+    <button class="wb-seg-btn" data-stage="kits">卡片与实况窗</button>
+  </nav>
+
+  <div class="wb-actions">
+    <button class="wb-btn" id="wbThemeBtn" title="切换浅色/深色">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/> <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      <span id="wbThemeLabel">浅色</span>
+    </button>
+    <button class="wb-btn" id="wbSpecBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span>设计规范</span>
+    </button>
+  </div>
+</header>
+
+<!-- ==========================================================================
+     Main Workbench Stage
+     ========================================================================== -->
+<main class="wb-stage">
+
+  <!-- 1. PHONE STAGE -->
+  <section class="stage-pane active" id="stage-phone">
+    <div class="device-frame device-phone" id="phoneDevice">
+      <!-- HarmonyOS Status Bar -->
+      <div class="hds-statusbar">
+        <div class="status-left">
+          <span class="num">09:30</span>
+          <button class="hds-live-capsule" id="phoneLiveCapsule" title="实况窗">
+            <span class="rec-dot pulsing" id="capsuleDot"></span>
+            <span class="num" id="capsuleTimer">24:18</span>
+          </button>
+        </div>
+        <div class="status-right">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+          <svg width="18" height="12" viewBox="0 0 24 14" fill="none"><rect x="1" y="1" width="19" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/> <rect x="3.5" y="3.5" width="13" height="7" rx="1.2" fill="currentColor"/> <path d="M22 5v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        </div>
+      </div>
+
+      <!-- 3 Converged Tabs Views -->
+      <div class="app-views">
+
+        <!-- TAB 1: 纪要 (Merged Home + Search + Segment Filter + Meeting List) -->
+        <div class="tab-view active" id="tab-records">
+          <div class="hds-nav">
+            <div class="hds-nav-title-wrap">
+              <h1 class="hds-nav-title">纪要</h1>
+              <button class="hds-lock-badge" id="navLockBadge" title="端侧加密说明" aria-label="端侧安全">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/> <path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </button>
+            </div>
+            <div class="hds-nav-actions">
+              <button class="hds-icon-btn" id="btnOpenImport" title="导入音频" aria-label="导入音频">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/> <path d="M5 20h14"/></svg>
+              </button>
+              <button class="hds-icon-btn" id="btnStartNewRec" title="开始录音" aria-label="开始录音">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/> <path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="hds-search-wrap">
+            <div class="hds-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/> <path d="M20 20l-3.5-3.5"/></svg>
+              <input type="text" id="recordSearchInput" placeholder="搜索纪要、发言人" autocomplete="off">
+              <button class="hds-search-clear" id="recordSearchClear" aria-label="清空">✕</button>
+            </div>
+          </div>
+
+          <div class="hds-segment-wrap">
+            <div class="hds-segment cols-3" id="recordFilterSeg">
+              <button class="hds-segment-btn active" data-filter="all">全部</button>
+              <button class="hds-segment-btn" data-filter="meeting">会议</button>
+              <button class="hds-segment-btn" data-filter="gov">公文</button>
+            </div>
+          </div>
+
+          <div class="scroll-body">
+            <div class="hds-subheader">
+              <span>记录列表</span>
+              <span class="num" id="recordCountLabel">4 篇</span>
+            </div>
+            <div id="recordsContainer"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: 工作台 (Acoustic Canvas + [转写流 | 公文成稿] Segment) -->
+        <div class="tab-view" id="tab-studio">
+          <div class="hds-nav">
+            <div class="hds-nav-title-wrap">
+              <h1 class="hds-nav-title compact" id="studioMeetingTitle">四季度安全生产部署会</h1>
+              <button class="hds-lock-badge" id="studioLockBadge" title="端侧加密说明">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/> <path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              </button>
+            </div>
+            <div class="hds-nav-actions">
+              <button class="hds-icon-btn" id="btnOpenPolish" title="脱敏润色" aria-label="脱敏润色">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/> <path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>
+              </button>
+              <button class="hds-icon-btn" id="btnOpenExport" title="导出文稿" aria-label="导出文稿">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/> <path d="M12 15V4M7 9l5-5 5 5"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Single Custom Business Canvas: Acoustic Waveform & Minimalist Controls -->
+          <div class="acoustic-card">
+            <div class="acoustic-top">
+              <div class="acoustic-timer-wrap">
+                <span class="rec-dot pulsing" id="studioRecDot"></span>
+                <span class="acoustic-timer num" id="studioTimerText">00:24:18</span>
+              </div>
+              <button class="acoustic-chip num" id="btnCycleSpeed">1.0x</button>
+            </div>
+
+            <div class="wave-track" id="phoneWaveTrack" aria-label="声波进度"></div>
+
+            <div class="acoustic-controls">
+              <button class="studio-pill-btn" id="btnAddMark">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                <span>打点</span>
+              </button>
+
+              <button class="studio-main-ctrl is-rec" id="btnTogglePlayRec" aria-label="暂停或继续">
+                <svg id="iconPause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/> <rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>
+                <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M7 5.5v13l11-6.5-11-6.5z"/></svg>
+              </button>
+
+              <button class="studio-pill-btn" id="btnModeSwitch">
+                <span id="labelModeSwitch">完成</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Studio Mode SegmentButton -->
+          <div class="hds-segment-wrap">
+            <div class="hds-segment cols-2" id="studioViewSeg">
+              <button class="hds-segment-btn active" data-sview="stream">转写流</button>
+              <button class="hds-segment-btn" data-sview="doc">公文成稿</button>
+            </div>
+          </div>
+
+          <div class="scroll-body" id="studioScrollBody">
+            <div id="phoneStreamPane" class="transcript-list"></div>
+            <div id="phoneDocPane" style="display:none"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: 设置 (100% Unified Iron Law 5 Compliance & Settings) -->
+        <div class="tab-view" id="tab-settings">
+          <div class="hds-nav">
+            <div class="hds-nav-title-wrap">
+              <h1 class="hds-nav-title">设置</h1>
+            </div>
+          </div>
+
+          <div class="scroll-body">
+            <!-- 分组 1：会员与服务 -->
+            <div class="hds-subheader"><span>会员与服务</span></div>
+            <div class="hds-list-group">
+              <div class="hds-list-item" id="rowMembership">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">密记会员</div>
+                </div>
+                <div class="hds-item-trailing">
+                  <span id="memberStatusText">免费版</span>
+                  <svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 分组 2：通用 -->
+            <div class="hds-subheader"><span>通用</span></div>
+            <div class="hds-list-group">
+              <div class="hds-list-item static">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">深色模式</div>
+                </div>
+                <button class="hds-toggle" id="toggleDarkTheme" role="switch" aria-checked="false" aria-label="深色模式"></button>
+              </div>
+              <div class="hds-list-item static">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">实况窗通知</div>
+                </div>
+                <button class="hds-toggle on" id="toggleLiveView" role="switch" aria-checked="true" aria-label="实况窗通知"></button>
+              </div>
+              <div class="hds-list-item static">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">严格离线模式</div>
+                </div>
+                <button class="hds-toggle" id="toggleStrictOffline" role="switch" aria-checked="false" aria-label="严格离线模式"></button>
+              </div>
+            </div>
+
+            <!-- 分组 3：隐私与数据安全 -->
+            <div class="hds-subheader"><span>隐私与数据安全</span></div>
+            <div class="hds-list-group">
+              <div class="hds-list-item" id="rowPermissions">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">系统权限管理</div>
+                </div>
+                <div class="hds-item-trailing">
+                  <span>最小授权</span>
+                  <svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+              </div>
+              <div class="hds-list-item" id="rowConsentPreview">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">隐私合规弹窗预览</div>
+                </div>
+                <div class="hds-item-trailing">
+                  <svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+              </div>
+              <div class="hds-list-item" id="rowExportBackup">
+                <div class="hds-item-main">
+                  <div class="hds-item-title">导出本地备份</div>
+                </div>
+                <div class="hds-item-trailing">
+                  <span class="num">AES-256</span>
+                  <svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+              </div>
+              <div class="hds-list-item" id="rowWipeData">
+                <div class="hds-item-main">
+                  <div class="hds-item-title danger">抹除全部本地数据</div>
+                </div>
+                <div class="hds-item-trailing">
+                  <svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 分组 4：关于与法律信息 -->
+            <div class="hds-subheader"><span>关于与法律信息</span></div>
+            <div class="hds-list-group">
+              <div class="hds-list-item" data-legal="terms">
+                <div class="hds-item-main"><div class="hds-item-title">用户协议</div></div>
+                <div class="hds-item-trailing"><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+              </div>
+              <div class="hds-list-item" data-legal="privacy">
+                <div class="hds-item-main"><div class="hds-item-title">隐私政策</div></div>
+                <div class="hds-item-trailing"><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+              </div>
+              <div class="hds-list-item" data-legal="collected">
+                <div class="hds-item-main"><div class="hds-item-title">个人信息收集清单</div></div>
+                <div class="hds-item-trailing"><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+              </div>
+              <div class="hds-list-item" data-legal="sdk">
+                <div class="hds-item-main"><div class="hds-item-title">第三方信息共享清单</div></div>
+                <div class="hds-item-trailing"><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+              </div>
+              <div class="hds-list-item" id="rowFeedback">
+                <div class="hds-item-main"><div class="hds-item-title">意见反馈</div></div>
+                <div class="hds-item-trailing"><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg></div>
+              </div>
+            </div>
+
+            <div class="settings-legal-foot num">Version 1.0.0 (100) · 粤ICP备2026058800号-1A</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom 3-Tab Bar -->
+      <nav class="hds-tabbar" aria-label="主导航">
+        <button class="hds-tab-btn active" data-tab="records">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/> <path d="M8 8h8M8 12h8M8 16h5"/></svg>
+          <span>纪要</span>
+        </button>
+        <button class="hds-tab-btn" data-tab="studio">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10v4"/></svg>
+          <span>工作台</span>
+        </button>
+        <button class="hds-tab-btn" data-tab="settings">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/> <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>设置</span>
+        </button>
+      </nav>
+
+      <!-- HarmonyOS Pure Neutral Safe Bar (134x5px, Click to invoke Xiaoyi Intent Sheet) -->
+      <div class="hds-home-area">
+        <div class="hds-home-bar" id="phoneHomeBar" title="点击呼出小艺意图"></div>
+      </div>
+
+      <!-- Shared Phone bindSheet Container -->
+      <div class="hds-sheet-backdrop" id="phoneSheetBackdrop">
+        <div class="hds-sheet" role="dialog" aria-modal="true">
+          <div class="hds-sheet-handle"></div>
+          <div class="hds-sheet-header">
+            <span class="hds-sheet-title" id="phoneSheetTitle">详情</span>
+            <button class="hds-sheet-close" id="phoneSheetClose" aria-label="关闭">✕</button>
+          </div>
+          <div class="hds-sheet-body" id="phoneSheetBody"></div>
+        </div>
+      </div>
+
+      <!-- Shared Phone CustomDialog Container -->
+      <div class="hds-dialog-backdrop" id="phoneDialogBackdrop">
+        <div class="hds-dialog" role="alertdialog" aria-modal="true">
+          <div class="hds-dialog-content">
+            <div class="hds-dialog-title" id="phoneDialogTitle">温馨提示</div>
+            <div class="hds-dialog-desc" id="phoneDialogDesc"></div>
+          </div>
+          <div class="hds-dialog-actions">
+            <button class="hds-dialog-btn" id="phoneDialogCancel">取消</button>
+            <button class="hds-dialog-btn primary" id="phoneDialogConfirm">确定</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div class="hds-toast" id="phoneToast"></div>
+    </div>
+  </section>
+
+  <!-- 2. FOLDABLE DUAL-COLUMN STAGE -->
+  <section class="stage-pane" id="stage-fold">
+    <div class="device-frame device-fold" id="foldDevice">
+      <div class="hds-statusbar">
+        <div class="status-left">
+          <span class="num">09:30</span>
+          <span class="hds-live-capsule" id="foldLiveCapsule">
+            <span class="rec-dot pulsing" id="foldCapsuleDot"></span>
+            <span class="num" id="foldCapsuleTimer">24:18</span>
+          </span>
+        </div>
+        <div class="status-right">
+          <span style="font-size:11.5px;color:var(--app-text-2)">Mate X6 展开态</span>
+          <svg width="18" height="12" viewBox="0 0 24 14" fill="none"><rect x="1" y="1" width="19" height="12" rx="3" stroke="currentColor" stroke-width="1.6"/> <rect x="3.5" y="3.5" width="13" height="7" rx="1.2" fill="currentColor"/></svg>
+        </div>
+      </div>
+
+      <div class="fold-header">
+        <div class="hds-nav-title-wrap">
+          <span class="hds-nav-title compact" id="foldMeetingTitle">四季度安全生产部署会</span>
+          <button class="hds-lock-badge" id="foldLockBtn" title="端侧加密">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/> <path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </button>
+        </div>
+        <div class="hds-nav-actions">
+          <button class="hds-icon-btn" id="foldPolishBtn" title="脱敏润色">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/></svg>
+          </button>
+          <button class="hds-icon-btn" id="foldExportBtn" title="导出文稿">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/> <path d="M12 15V4M7 9l5-5 5 5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="fold-split">
+        <!-- Left Column: Transcript Stream + Synced Acoustic Bar -->
+        <div class="fold-pane-left">
+          <div class="fold-mini-wave">
+            <button class="studio-main-ctrl is-rec" id="foldPlayBtn" style="width:32px;height:32px">
+              <svg id="foldIconPause" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/> <rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+              <svg id="foldIconPlay" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M7 5.5v13l11-6.5-11-6.5z"/></svg>
+            </button>
+            <div class="fold-mini-bars" id="foldWaveTrack"></div>
+            <span class="num" style="font-size:12.5px;font-weight:600;color:var(--app-text-2)" id="foldTimerText">24:18</span>
+          </div>
+          <div class="scroll-body">
+            <div id="foldStreamPane" class="transcript-list" style="padding-top:12px"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Clean Official Document Paper -->
+        <div class="fold-pane-right">
+          <div class="scroll-body">
+            <div id="foldDocPane" style="padding:12px 18px 20px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hds-home-area">
+        <div class="hds-home-bar" id="foldHomeBar" title="点击呼出小艺意图"></div>
+      </div>
+
+      <div class="hds-toast" id="foldToast"></div>
+    </div>
+  </section>
+
+  <!-- 3. FORM KIT & LIVE VIEW KIT STAGE -->
+  <section class="stage-pane" id="stage-kits">
+    <div class="kits-grid">
+      <!-- Form Kit 2x2 -->
+      <div class="kit-panel">
+        <div class="kit-label">
+          <span>桌面卡片 · 2×2</span>
+          <span>Form Kit</span>
+        </div>
+        <div class="form-card-2x2">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:13px;font-weight:600">密记</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--app-text-3)"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          </div>
+          <div style="display:flex;justify-content:center">
+            <button id="kitQuickRecBtn" style="width:52px;height:52px;border-radius:50%;background:var(--rec-soft);display:flex;align-items:center;justify-content:center" title="一键录音">
+              <span style="width:20px;height:20px;border-radius:50%;background:var(--rec)"></span>
+            </button>
+          </div>
+          <div style="font-size:11.5px;color:var(--app-text-2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">
+            四季度安全生产部署会
+          </div>
+        </div>
+      </div>
+
+      <!-- Live View Kit -->
+      <div class="kit-panel">
+        <div class="kit-label">
+          <span>实况窗 · 胶囊与展开态</span>
+          <span>Live View Kit</span>
+        </div>
+        <div style="display:flex;justify-content:center;padding:4px 0">
+          <div class="hds-live-capsule" id="kitCapsuleDemo">
+            <span class="rec-dot pulsing"></span>
+            <span class="num" id="kitLiveTimer">00:24:18</span>
+            <span style="opacity:0.65">· 密记</span>
+          </div>
+        </div>
+        <div class="live-lock-card">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <div style="display:flex;align-items:center;gap:8px">
+              <span class="rec-dot pulsing"></span>
+              <span style="font-size:14px;font-weight:600">录音转写</span>
+            </div>
+            <span class="num" style="font-size:15px;font-weight:600" id="kitCardTimer">00:24:18</span>
+          </div>
+          <div style="font-size:13px;color:var(--app-text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="kitLatestLine">
+            李科长：整改专项经费约 45 万元
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="studio-pill-btn" id="kitMarkBtn" style="flex:1;justify-content:center">打点</button>
+            <button class="studio-pill-btn" id="kitOpenStudioBtn" style="flex:1;justify-content:center;color:var(--brand)">打开工作台</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Form Kit 2x4 -->
+      <div class="kit-panel">
+        <div class="kit-label">
+          <span>桌面卡片 · 2×4</span>
+          <span>Form Kit</span>
+        </div>
+        <div class="form-card-2x4">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:14px;font-weight:600">最近待办</span>
+            <button id="kitJumpRecords" style="font-size:12px;color:var(--brand);font-weight:500">全部 ›</button>
+          </div>
+          <div id="kitTodoContainer"></div>
+        </div>
+      </div>
+
+      <!-- Intents Kit -->
+      <div class="kit-panel">
+        <div class="kit-label">
+          <span>系统意图直达</span>
+          <span>Intents Kit</span>
+        </div>
+        <div class="hds-list-group" style="margin:0;border:0.5px solid var(--app-sep)">
+          <div class="hds-list-item" data-intent="start">
+            <div class="hds-item-main"><div class="hds-item-title">开始会议录音</div></div>
+            <div class="hds-item-trailing"><span>直达</span><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+          <div class="hds-list-item" data-intent="gov">
+            <div class="hds-item-main"><div class="hds-item-title">套用红头通知</div></div>
+            <div class="hds-item-trailing"><span>成稿</span><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+          <div class="hds-list-item" data-intent="search">
+            <div class="hds-item-main"><div class="hds-item-title">检索预算纪要</div></div>
+            <div class="hds-item-trailing"><span>筛选</span><svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==========================================================================
+     Workbench Design Spec Modal
+     ========================================================================== -->
+<div class="spec-backdrop" id="specModalBackdrop">
+  <div class="spec-modal" role="dialog" aria-modal="true" aria-labelledby="specTitle">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <h2 id="specTitle" style="font-size:17px;font-weight:700">密记 MeetScribe · 设计规范</h2>
+      <button class="wb-btn" id="closeSpecModalBtn" style="height:28px;padding:0 10px">关闭</button>
+    </div>
+
+    <div style="font-size:13px;color:var(--wb-muted);margin-bottom:6px">对标精品软件</div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:16px">飞书妙记 × 华为原生录音机 × Notion</div>
+
+    <div style="font-size:13px;color:var(--wb-muted);margin-bottom:4px">色板 Token（92% 中性色阶 + 8% 飞书克制蓝 & 物理录音红）</div>
+    <div class="swatch-grid">
+      <div class="swatch-item"><span class="swatch-dot" style="background:#F5F6F7"></span><div><div>Canvas Light</div><div class="num" style="color:var(--wb-muted)">#F5F6F7</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#FFFFFF"></span><div><div>Surface Light</div><div class="num" style="color:var(--wb-muted)">#FFFFFF</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#1F2329"></span><div><div>Ink Primary</div><div class="num" style="color:var(--wb-muted)">#1F2329</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#000000"></span><div><div>Canvas Dark</div><div class="num" style="color:var(--wb-muted)">#000000</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#17181A"></span><div><div>Surface Dark</div><div class="num" style="color:var(--wb-muted)">#17181A</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#222326"></span><div><div>Elevated Dark</div><div class="num" style="color:var(--wb-muted)">#222326</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#3370FF"></span><div><div>Brand Primary</div><div class="num" style="color:var(--wb-muted)">#3370FF</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#4C88FF"></span><div><div>Brand Dark</div><div class="num" style="color:var(--wb-muted)">#4C88FF</div></div></div>
+      <div class="swatch-item"><span class="swatch-dot" style="background:#E5484D"></span><div><div>Physical Rec</div><div class="num" style="color:var(--wb-muted)">#E5484D</div></div></div>
+    </div>
+
+    <div style="font-size:13px;color:var(--wb-muted);margin-bottom:6px">ArkUI / HDS 原生组件清单</div>
+    <div style="font-size:13px;line-height:1.75;color:var(--wb-text)">
+      • <code>Navigation</code>：26px SemiBold 左对齐大标题 + 14px 端侧加密锁标 + 36×36px 圆形浅灰图标按钮<br>
+      • <code>Search</code>：36px 胶囊搜索框（#0000000A / #FFFFFF12）<br>
+      • <code>SegmentButton</code>：34px 圆角浅灰槽 + 纯白微阴影滑块（纪要筛选、转写流/公文成稿一键切换）<br>
+      • <code>ListItemGroup</code> + <code>SubHeader</code>：16px 圆角纯白分组卡片 + 0.5px 缩进分割线 + 44×24px 胶囊 Toggle<br>
+      • <code>bindSheet</code> & <code>CustomDialog</code>：28px 顶部圆角半模态面板、24px 居中十字细线合规模态框<br>
+      • 唯一核心定制画布：物理声波与打点控制画布（Acoustic Waveform Canvas）
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==========================================================================
+     1. Demo Data & Application State
+     ========================================================================== */
+  const INITIAL_MEETINGS = [
+    {
+      id: 'm1',
+      title: '四季度安全生产部署会',
+      category: 'gov',
+      time: '14:00',
+      duration: '48:12',
+      speakersCount: 5,
+      locked: true,
+      status: '已成稿',
+      docCode: '市安委纪〔2026〕18号',
+      location: '机关三楼第一会议室',
+      host: '王建国',
+      attendees: '李明远、张晓峰、陈静等 5 人',
+      polished: false,
+      segments: [
+        { id: 's1', spkIdx: 1, spkKey: 'spk1', time: '02:15', barIdx: 6, marked: false, text: '各科室围绕安全生产月制定隐患排查方案，务必于 <span class="entity-mark">12月5日</span> 前报送办公室汇总。' },
+        { id: 's2', spkIdx: 2, spkKey: 'spk2', time: '08:42', barIdx: 15, marked: true, text: '前期已梳理出 12 处重点风险点位，预计专项整改经费约 <span class="entity-mark">45万元</span>，申请列入季度预算。' },
+        { id: 's3', spkIdx: 3, spkKey: 'spk3', time: '16:09', barIdx: 26, marked: false, text: '财务科将在 <span class="entity-mark">本周五</span> 下班前完成 <span class="entity-mark">120万元</span> 应急储备金拨付核对表。' },
+        { id: 's4', spkIdx: 1, spkKey: 'spk1', time: '24:05', barIdx: 36, marked: true, text: '原则同意上述预算安排，请督查室下周三开展首轮现场抽查并通报结果。' }
+      ],
+      todos: [
+        { id: 't1', text: '报送隐患排查方案（各科室 · 12月5日）', done: false },
+        { id: 't2', text: '提交 120 万元储备金核对表（张晓峰 · 周五）', done: false },
+        { id: 't3', text: '组织首轮安全生产现场抽查（督查室 · 下周三）', done: true }
+      ]
+    },
+    {
+      id: 'm2',
+      title: '华东大客户年度续约沟通',
+      category: 'meeting',
+      time: '昨天',
+      duration: '32:40',
+      speakersCount: 3,
+      locked: false,
+      status: '已成稿',
+      docCode: '商纪字〔2026〕42号',
+      location: '线上加密会议室',
+      host: '陈涛',
+      attendees: '林悦、客户采购总监周总',
+      polished: false,
+      segments: [
+        { id: 's21', spkIdx: 1, spkKey: 'spk4', time: '03:10', barIdx: 8, marked: false, text: '本年度私有化席位计划扩容至 <span class="entity-mark">800套</span>，希望在 <span class="entity-mark">12月15日</span> 前完成合同法务会签。' },
+        { id: 's22', spkIdx: 2, spkKey: 'spk5', time: '14:22', barIdx: 22, marked: true, text: '阶梯报价维持年费 <span class="entity-mark">68万元</span>，含三年端侧离线模型维护支持。' },
+        { id: 's23', spkIdx: 3, spkKey: 'spk6', time: '26:50', barIdx: 35, marked: false, text: '保密补充协议条款已核对无误，明日上午发正式盖章扫描件。' }
+      ],
+      todos: [
+        { id: 't21', text: '发送 800 席位正式阶梯报价单（陈涛 · 今日）', done: false },
+        { id: 't22', text: '出具保密补充协议审定稿（林悦 · 明日）', done: false }
+      ]
+    },
+    {
+      id: 'm3',
+      title: '涉密采购合同法务复核笔录',
+      category: 'gov',
+      time: '11-26',
+      duration: '26:05',
+      speakersCount: 2,
+      locked: true,
+      status: '已成稿',
+      docCode: '法审纪〔2026〕09号',
+      location: '律所二号谈话室',
+      host: '林悦',
+      attendees: '项目负责人赵敏',
+      polished: false,
+      segments: [
+        { id: 's31', spkIdx: 1, spkKey: 'spk6', time: '04:18', barIdx: 11, marked: true, text: '违约金上限条款建议调整为合同总额的 <span class="entity-mark">20%</span>，明确数据不出本地硬件边界。' },
+        { id: 's32', spkIdx: 2, spkKey: 'spk7', time: '18:40', barIdx: 30, marked: false, text: '同意按该意见修订附件三验收标准，周五前提交定稿。' }
+      ],
+      todos: [
+        { id: 't31', text: '修订合同附件三数据验收条款（赵敏 · 周五）', done: false }
+      ]
+    },
+    {
+      id: 'm4',
+      title: '产品端侧模型功耗评审会',
+      category: 'meeting',
+      time: '11-24',
+      duration: '41:18',
+      speakersCount: 4,
+      locked: false,
+      status: '已转写',
+      docCode: '研纪〔2026〕11号',
+      location: '研发中心 B402',
+      host: '周工',
+      attendees: '音频组、NPU 推理组',
+      polished: false,
+      segments: [
+        { id: 's41', spkIdx: 1, spkKey: 'spk8', time: '06:30', barIdx: 14, marked: false, text: '切换至 NPU 混合精度算子后，息屏连续录音一小时功耗降至 <span class="entity-mark">6.8%</span>。' },
+        { id: 's42', spkIdx: 2, spkKey: 'spk9', time: '29:12', barIdx: 33, marked: true, text: '10 秒分片加密落盘压测连续 <span class="entity-mark">6小时</span> 零丢帧，可进入发版回归。' }
+      ],
+      todos: [
+        { id: 't41', text: '输出 NPU 功耗回归测试报告（周工 · 周四）', done: true }
+      ]
+    }
+  ];
+
+  const DEFAULT_SPEAKERS = {
+    spk1: '王建国',
+    spk2: '李明远',
+    spk3: '张晓峰',
+    spk4: '陈涛',
+    spk5: '周总',
+    spk6: '林悦',
+    spk7: '赵敏',
+    spk8: '周工',
+    spk9: '刘工'
+  };
+
+  const LIVE_STREAM_POOL = [
+    { spkIdx: 2, spkKey: 'spk2', text: '补充汇报一点，危化品仓储片区已完成双人双锁台账核验。' },
+    { spkIdx: 3, spkKey: 'spk3', text: '专项资金拨付流程将在 <span class="entity-mark">12月2日</span> 前全部走完审批。' },
+    { spkIdx: 1, spkKey: 'spk1', text: '请办公室今天下班前印发正式会议纪要与红头督办通知。' }
+  ];
+
+  const WAVE_HEIGHTS = [
+    14, 22, 30, 18, 26, 36, 40, 24, 16, 28, 34, 20, 15, 29, 42, 38, 25, 18, 31, 35,
+    22, 16, 27, 39, 32, 20, 41, 28, 19, 24, 36, 30, 18, 26, 38, 42, 33, 22, 17, 29, 24, 16
+  ];
+
+  const state = {
+    theme: 'light',
+    stage: 'phone',
+    tab: 'records',
+    filter: 'all',
+    search: '',
+    meetings: JSON.parse(JSON.stringify(INITIAL_MEETINGS)),
+    speakers: Object.assign({}, DEFAULT_SPEAKERS),
+    activeMeetingId: 'm1',
+    studioView: 'stream', // 'stream' | 'doc'
+    docTemplate: 'minutes', // 'minutes' | 'notice' | 'outline'
+    isRecording: true,
+    isPlaying: true,
+    seconds: 24 * 60 + 18,
+    playBarIdx: 36,
+    activeSegId: 's4',
+    speedIdx: 0,
+    speeds: ['1.0x', '1.5x', '2.0x'],
+    liveViewEnabled: true,
+    strictOffline: false,
+    isPro: false,
+    selectedPlan: 'yearly',
+    streamCursor: 0
+  };
+
+  /* ==========================================================================
+     2. Utility Helpers
+     ========================================================================== */
+  function $(id) { return document.getElementById(id); }
+
+  function getActiveMeeting() {
+    return state.meetings.find(m => m.id === state.activeMeetingId) || state.meetings[0] || null;
+  }
+
+  function formatHMS(sec) {
+    const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return h + ':' + m + ':' + s;
+  }
+
+  function formatMS(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const t1 = $('phoneToast');
+    const t2 = $('foldToast');
+    [t1, t2].forEach(el => {
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+    });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      [t1, t2].forEach(el => el && el.classList.remove('show'));
+    }, 2000);
+  }
+
+  function pulseLockBadges() {
+    ['navLockBadge', 'studioLockBadge', 'foldLockBtn'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.classList.add('processing');
+      setTimeout(() => el.classList.remove('processing'), 2200);
+    });
+  }
+
+  /* ==========================================================================
+     3. Theme, Stage & Tab Navigation
+     ========================================================================== */
+  function applyTheme(theme) {
+    state.theme = theme;
+    document.documentElement.setAttribute('data-theme', theme);
+    $('wbThemeLabel').textContent = theme === 'dark' ? '深色' : '浅色';
+    const toggle = $('toggleDarkTheme');
+    if (toggle) {
+      toggle.classList.toggle('on', theme === 'dark');
+      toggle.setAttribute('aria-checked', String(theme === 'dark'));
+    }
+  }
+
+  function switchStage(stage) {
+    state.stage = stage;
+    document.querySelectorAll('.wb-seg-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.stage === stage);
+    });
+    document.querySelectorAll('.stage-pane').forEach(p => {
+      p.classList.toggle('active', p.id === 'stage-' + stage);
+    });
+    renderAll();
+  }
+
+  function switchTab(tab) {
+    state.tab = tab;
+    document.querySelectorAll('.hds-tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    document.querySelectorAll('.tab-view').forEach(v => {
+      v.classList.toggle('active', v.id === 'tab-' + tab);
+    });
+    renderAll();
+  }
+
+  /* ==========================================================================
+     4. Render Tab 1: 纪要 (Records List)
+     ========================================================================== */
+  function renderRecords() {
+    const container = $('recordsContainer');
+    const q = state.search.trim().toLowerCase();
+    const list = state.meetings.filter(m => {
+      if (state.filter !== 'all' && m.category !== state.filter) return false;
+      if (!q) return true;
+      const inTitle = m.title.toLowerCase().includes(q);
+      const inSpk = m.segments.some(s => (state.speakers[s.spkKey] || '').toLowerCase().includes(q) || s.text.toLowerCase().includes(q));
+      return inTitle || inSpk;
+    });
+
+    $('recordCountLabel').textContent = list.length + ' 篇';
+
+    if (state.meetings.length === 0) {
+      container.innerHTML =
+        '<div class="empty-state">' +
+          '<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 9h6M9 13h4"/></svg>' +
+          '<div style="font-size:14px">本地数据已抹除</div>' +
+          '<button class="studio-pill-btn" id="btnRestoreDemo" style="color:var(--brand)">恢复演示</button>' +
+        '</div>';
+      const restoreBtn = $('btnRestoreDemo');
+      if (restoreBtn) {
+        restoreBtn.onclick = function () {
+          state.meetings = JSON.parse(JSON.stringify(INITIAL_MEETINGS));
+          state.speakers = Object.assign({}, DEFAULT_SPEAKERS);
+          state.activeMeetingId = 'm1';
+          renderAll();
+          showToast('已恢复演示数据');
+        };
+      }
+      return;
+    }
+
+    if (list.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div style="font-size:14px">无匹配纪要</div></div>';
+      return;
+    }
+
+    let html = '<div class="hds-list-group">';
+    list.forEach(m => {
+      const lockSvg = m.locked
+        ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color:var(--app-text-3);flex-shrink:0"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+        : '';
+      const iconSvg = m.category === 'gov'
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 5v14M16 8v8M20 10v4"/></svg>';
+
+      html +=
+        '<div class="hds-list-item indent-icon" data-mid="' + m.id + '">' +
+          '<div class="hds-item-leading">' + iconSvg + '</div>' +
+          '<div class="hds-item-main">' +
+            '<div class="hds-item-title"><span>' + m.title + '</span>' + lockSvg + '</div>' +
+            '<div class="hds-item-meta num">' + m.time + ' · ' + m.duration + ' · ' + m.speakersCount + '人</div>' +
+          '</div>' +
+          '<div class="hds-item-trailing">' +
+            '<span>' + m.status + '</span>' +
+            '<svg class="hds-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>' +
+          '</div>' +
+        '</div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+
+    container.querySelectorAll('.hds-list-item[data-mid]').forEach(row => {
+      row.onclick = function () {
+        state.activeMeetingId = row.dataset.mid;
+        const m = getActiveMeeting();
+        if (m && m.segments.length) {
+          state.activeSegId = m.segments[0].id;
+          state.playBarIdx = m.segments[0].barIdx;
+        }
+        state.isRecording = false;
+        state.isPlaying = false;
+        switchTab('studio');
+      };
+    });
+  }
+
+  /* ==========================================================================
+     5. Render Tab 2 & Foldable: Acoustic Canvas, Stream & Official Document
+     ========================================================================== */
+  function renderWaveBars(targetEl, meeting, compact) {
+    if (!targetEl) return;
+    const markedIndices = new Set((meeting ? meeting.segments : []).filter(s => s.marked).map(s => s.barIdx));
+    let html = '';
+    WAVE_HEIGHTS.forEach((baseH, idx) => {
+      const h = compact ? Math.max(5, Math.round(baseH * 0.56)) : baseH;
+      const jitter = (state.isPlaying && state.isRecording && idx >= state.playBarIdx - 4)
+        ? Math.round(Math.sin(Date.now() / 140 + idx) * 6)
+        : 0;
+      const finalH = Math.max(5, Math.min(compact ? 24 : 42, h + jitter));
+      let cls = 'wave-bar';
+      if (state.isRecording && idx <= state.playBarIdx) {
+        cls += ' recording-live';
+      } else if (idx <= state.playBarIdx) {
+        cls += ' played';
+      }
+      if (!compact && markedIndices.has(idx)) {
+        cls += ' marked';
+      }
+      html += '<span class="' + cls + '" data-bidx="' + idx + '" style="height:' + finalH + 'px"></span>';
+    });
+    targetEl.innerHTML = html;
+
+    targetEl.querySelectorAll('.wave-bar').forEach(bar => {
+      bar.onclick = function (e) {
+        e.stopPropagation();
+        const bidx = Number(bar.dataset.bidx);
+        state.playBarIdx = bidx;
+        if (meeting && meeting.segments.length) {
+          let closest = meeting.segments[0];
+          meeting.segments.forEach(s => {
+            if (Math.abs(s.barIdx - bidx) < Math.abs(closest.barIdx - bidx)) closest = s;
+          });
+          state.activeSegId = closest.id;
+        }
+        renderStudioAndFold();
+      };
+    });
+  }
+
+  function buildTranscriptHTML(meeting) {
+    if (!meeting) {
+      return '<div class="empty-state"><div>暂无会议内容</div></div>';
+    }
+    let html = '';
+    meeting.segments.forEach(seg => {
+      const spkName = state.speakers[seg.spkKey] || ('发言人 ' + seg.spkIdx);
+      const isActive = seg.id === state.activeSegId;
+      html +=
+        '<div class="seg-card' + (isActive ? ' active' : '') + '" data-segid="' + seg.id + '" data-bidx="' + seg.barIdx + '">' +
+          '<div class="seg-head">' +
+            '<button class="speaker-tag" data-spk="' + seg.spkKey + '" title="重命名发言人">' +
+              '<span class="speaker-idx num">S' + seg.spkIdx + '</span>' +
+              '<span>' + spkName + '</span>' +
+            '</button>' +
+            '<div class="seg-meta num">' +
+              (seg.marked ? '<span class="pin-dot" title="已打点"></span>' : '') +
+              '<span>' + seg.time + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="seg-text">' + seg.text + '</div>' +
+        '</div>';
+    });
+
+    if (state.isRecording && state.isPlaying && meeting.id === state.activeMeetingId) {
+      html +=
+        '<div class="seg-card" style="padding:10px 14px">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between">' +
+            '<span style="font-size:12.5px;color:var(--app-text-3)">实时聆听</span>' +
+            '<span class="step-dots"><i></i><i></i><i></i></span>' +
+          '</div>' +
+        '</div>';
+    }
+    return html;
+  }
+
+  function buildDocumentHTML(meeting, inFold) {
+    if (!meeting) return '';
+    const tpl = state.docTemplate;
+    const s0 = meeting.segments[0] || { id: '', time: '02:15' };
+    const s1 = meeting.segments[1] || s0;
+    const isPolished = meeting.polished;
+
+    const toolbar =
+      '<div class="doc-toolbar">' +
+        '<div class="tpl-chips">' +
+          '<button class="tpl-chip' + (tpl === 'minutes' ? ' active' : '') + '" data-tpl="minutes">会议纪要</button>' +
+          '<button class="tpl-chip' + (tpl === 'notice' ? ' active' : '') + '" data-tpl="notice">红头通知</button>' +
+          '<button class="tpl-chip' + (tpl === 'outline' ? ' active' : '') + '" data-tpl="outline">讲话提纲</button>' +
+        '</div>' +
+        '<button class="doc-action-link" data-act="polish">脱敏润色</button>' +
+      '</div>';
+
+    let body = '';
+    if (tpl === 'minutes') {
+      const p1 = isPolished
+        ? '（一）全面压实隐患排查责任。各业务科室须结合安全生产月专项行动，于 12 月 5 日前形成闭环整治清单报办公室备案。'
+        : '（一）全面开展隐患排查。由各科室围绕安全生产月制定方案，于 12 月 5 日前报送办公室汇总。';
+      const p2 = isPolished
+        ? '（二）强化专项经费保障机制。会议审议并原则核准 45 万元重点点位整改预算及 120 万元应急储备金拨付计划。'
+        : '（二）落实专项整改经费。针对梳理出的重点风险点位，原则同意 45 万元整改预算及 120 万元储备金核对安排。';
+
+      let todosHtml = '';
+      meeting.todos.forEach(td => {
+        todosHtml +=
+          '<div class="doc-todo-row' + (td.done ? ' done' : '') + '" data-tid="' + td.id + '">' +
+            '<span class="doc-check">' + (td.done ? '✓' : '') + '</span>' +
+            '<span>' + td.text + '</span>' +
+          '</div>';
+      });
+
+      body =
+        '<div class="doc-title">' + meeting.title + '纪要</div>' +
+        '<div class="doc-neutral-rule"></div>' +
+        '<div class="doc-meta-grid num">' +
+          '<div>时　间：2026年11月28日 ' + meeting.time + '</div>' +
+          '<div>地　点：' + meeting.location + '</div>' +
+          '<div>主　持：' + meeting.host + '　　出　席：' + meeting.attendees + '</div>' +
+        '</div>' +
+        '<div class="doc-sec-h">一、会议议定事项</div>' +
+        '<div class="doc-p" contenteditable="true">' + p1 +
+          '<span class="doc-ref num" data-refseg="' + s0.id + '" data-refbar="' + (s0.barIdx || 6) + '">' + s0.time + '</span>' +
+        '</div>' +
+        '<div class="doc-p" contenteditable="true">' + p2 +
+          '<span class="doc-ref num" data-refseg="' + s1.id + '" data-refbar="' + (s1.barIdx || 15) + '">' + s1.time + '</span>' +
+        '</div>' +
+        '<div class="doc-sec-h">二、督办事项</div>' +
+        '<div>' + todosHtml + '</div>';
+    } else if (tpl === 'notice') {
+      body =
+        '<div class="doc-gov-code num">' + meeting.docCode + '</div>' +
+        '<div class="doc-title">关于抓紧落实' + meeting.title.replace(/会$/, '') + '工作的通知</div>' +
+        '<div class="doc-red-rule"></div>' +
+        '<div class="doc-p">各处室、直属各单位：</div>' +
+        '<div class="doc-p" contenteditable="true">　　根据会议部署要求，现就近期重点工作事项通知如下：</div>' +
+        '<div class="doc-sec-h">一、严格时间节点</div>' +
+        '<div class="doc-p" contenteditable="true">　　请各单位对照职责分工，于 12 月 5 日前完成风险台账报送，逾期将予以通报。<span class="doc-ref num" data-refseg="' + s0.id + '" data-refbar="' + (s0.barIdx || 6) + '">' + s0.time + '</span></div>' +
+        '<div class="doc-sec-h">二、规范资金使用</div>' +
+        '<div class="doc-p" contenteditable="true">　　专项整改预算专款专用，财务部门须于本周五前完成拨付核验。<span class="doc-ref num" data-refseg="' + s1.id + '" data-refbar="' + (s1.barIdx || 15) + '">' + s1.time + '</span></div>' +
+        '<div class="doc-signoff num">综合办公室<br>2026年11月28日</div>';
+    } else {
+      body =
+        '<div class="doc-title">' + meeting.title + ' · 讲话提纲</div>' +
+        '<div class="doc-neutral-rule"></div>' +
+        '<div class="doc-sec-h">一、核心结论</div>' +
+        '<div class="doc-p" contenteditable="true">• 锚定四季度安全底线，12 处重点点位全部纳入清单化闭环治理。<span class="doc-ref num" data-refseg="' + s0.id + '" data-refbar="' + (s0.barIdx || 6) + '">' + s0.time + '</span></div>' +
+        '<div class="doc-sec-h">二、资源保障</div>' +
+        '<div class="doc-p" contenteditable="true">• 统筹 45 万元整改经费与 120 万元应急储备金，确保周五前核对到位。<span class="doc-ref num" data-refseg="' + s1.id + '" data-refbar="' + (s1.barIdx || 15) + '">' + s1.time + '</span></div>' +
+        '<div class="doc-sec-h">三、督导问效</div>' +
+        '<div class="doc-p" contenteditable="true">• 下周三启动首轮现场抽查，对整改进度滞后部门约谈督办。</div>';
+    }
+
+    if (inFold) {
+      return '<div>' + toolbar + body + '</div>';
+    }
+    return '<div class="doc-paper">' + toolbar + body + '</div>';
+  }
+
+  function bindStreamEvents(container, meeting) {
+    if (!container || !meeting) return;
+    container.querySelectorAll('.seg-card[data-segid]').forEach(card => {
+      card.onclick = function () {
+        state.activeSegId = card.dataset.segid;
+        state.playBarIdx = Number(card.dataset.bidx || 10);
+        renderStudioAndFold();
+      };
+    });
+    container.querySelectorAll('.speaker-tag[data-spk]').forEach(btn => {
+      btn.onclick = function (e) {
+        e.stopPropagation();
+        openSpeakerSheet(btn.dataset.spk);
+      };
+    });
+  }
+
+  function bindDocEvents(container, meeting) {
+    if (!container || !meeting) return;
+    container.querySelectorAll('.tpl-chip[data-tpl]').forEach(chip => {
+      chip.onclick = function () {
+        state.docTemplate = chip.dataset.tpl;
+        renderStudioAndFold();
+      };
+    });
+    container.querySelectorAll('[data-act="polish"]').forEach(btn => {
+      btn.onclick = function () {
+        openPolishSheet();
+      };
+    });
+    container.querySelectorAll('.doc-ref[data-refseg]').forEach(ref => {
+      ref.onclick = function (e) {
+        e.stopPropagation();
+        const segId = ref.dataset.refseg;
+        const barIdx = Number(ref.dataset.refbar || 10);
+        state.activeSegId = segId;
+        state.playBarIdx = barIdx;
+        if (state.stage === 'phone') {
+          state.studioView = 'stream';
+        }
+        renderStudioAndFold();
+        showToast('已定位原声段落');
+      };
+    });
+    container.querySelectorAll('.doc-todo-row[data-tid]').forEach(row => {
+      row.onclick = function () {
+        const td = meeting.todos.find(t => t.id === row.dataset.tid);
+        if (td) {
+          td.done = !td.done;
+          renderAll();
+        }
+      };
+    });
+  }
+
+  function renderStudioAndFold() {
+    const m = getActiveMeeting();
+    const title = m ? m.title : '未命名记录';
+    $('studioMeetingTitle').textContent = title;
+    $('foldMeetingTitle').textContent = title;
+
+    // Timer & Rec Dot
+    const timeHMS = formatHMS(state.seconds);
+    const timeMS = formatMS(state.seconds);
+    $('studioTimerText').textContent = timeHMS;
+    $('foldTimerText').textContent = timeMS;
+    $('capsuleTimer').textContent = timeMS;
+    $('foldCapsuleTimer').textContent = timeMS;
+    $('kitLiveTimer').textContent = timeHMS;
+    $('kitCardTimer').textContent = timeHMS;
+
+    const recActive = state.isRecording && state.isPlaying;
+    ['studioRecDot', 'capsuleDot', 'foldCapsuleDot'].forEach(id => {
+      const el = $(id);
+      if (!el) return;
+      el.classList.toggle('pulsing', recActive);
+      el.style.background = state.isRecording ? 'var(--rec)' : 'var(--brand)';
+    });
+
+    // Play/Pause button appearance
+    const mainCtrl = $('btnTogglePlayRec');
+    const foldCtrl = $('foldPlayBtn');
+    mainCtrl.classList.toggle('is-rec', state.isRecording);
+    foldCtrl.classList.toggle('is-rec', state.isRecording);
+    $('iconPause').style.display = state.isPlaying ? 'block' : 'none';
+    $('iconPlay').style.display = state.isPlaying ? 'none' : 'block';
+    $('foldIconPause').style.display = state.isPlaying ? 'block' : 'none';
+    $('foldIconPlay').style.display = state.isPlaying ? 'none' : 'block';
+    $('labelModeSwitch').textContent = state.isRecording ? '完成' : '续录';
+    $('btnCycleSpeed').textContent = state.isRecording ? '录制中' : state.speeds[state.speedIdx];
+
+    // Live View capsule visibility
+    $('phoneLiveCapsule').classList.toggle('hidden', !state.liveViewEnabled);
+    $('foldLiveCapsule').classList.toggle('hidden', !state.liveViewEnabled);
+
+    // Waveforms
+    renderWaveBars($('phoneWaveTrack'), m, false);
+    renderWaveBars($('foldWaveTrack'), m, true);
+
+    // Studio Segment Switch
+    document.querySelectorAll('#studioViewSeg .hds-segment-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.sview === state.studioView);
+    });
+    const phoneStream = $('phoneStreamPane');
+    const phoneDoc = $('phoneDocPane');
+    phoneStream.style.display = state.studioView === 'stream' ? 'flex' : 'none';
+    phoneDoc.style.display = state.studioView === 'doc' ? 'block' : 'none';
+
+    phoneStream.innerHTML = buildTranscriptHTML(m);
+    phoneDoc.innerHTML = buildDocumentHTML(m, false);
+    bindStreamEvents(phoneStream, m);
+    bindDocEvents(phoneDoc, m);
+
+    // Foldable Dual Columns
+    const foldStream = $('foldStreamPane');
+    const foldDoc = $('foldDocPane');
+    foldStream.innerHTML = buildTranscriptHTML(m);
+    foldDoc.innerHTML = buildDocumentHTML(m, true);
+    bindStreamEvents(foldStream, m);
+    bindDocEvents(foldDoc, m);
+  }
+
+  /* ==========================================================================
+     6. Render Kits Stage & Settings State
+     ========================================================================== */
+  function renderKitsAndSettings() {
+    const m = getActiveMeeting();
+    const kitTodos = $('kitTodoContainer');
+    if (kitTodos && m) {
+      let html = '';
+      m.todos.slice(0, 2).forEach(td => {
+        html +=
+          '<div class="doc-todo-row' + (td.done ? ' done' : '') + '" data-ktid="' + td.id + '">' +
+            '<span class="doc-check">' + (td.done ? '✓' : '') + '</span>' +
+            '<span>' + td.text + '</span>' +
+          '</div>';
+      });
+      kitTodos.innerHTML = html;
+      kitTodos.querySelectorAll('[data-ktid]').forEach(row => {
+        row.onclick = function () {
+          const item = m.todos.find(x => x.id === row.dataset.ktid);
+          if (item) {
+            item.done = !item.done;
+            renderAll();
+          }
+        };
+      });
+    }
+
+    const memEl = $('memberStatusText');
+    if (memEl) {
+      memEl.textContent = state.isPro ? '密记 Pro' : '免费版';
+      memEl.classList.toggle('pro-val', state.isPro);
+    }
+  }
+
+  function renderAll() {
+    renderRecords();
+    renderStudioAndFold();
+    renderKitsAndSettings();
+  }
+
+  /* ==========================================================================
+     7. HDS bindSheet & CustomDialog Controllers
+     ========================================================================== */
+  function openSheet(title, html, onMount) {
+    if (state.stage !== 'phone') {
+      switchStage('phone');
+    }
+    $('phoneSheetTitle').textContent = title;
+    $('phoneSheetBody').innerHTML = html;
+    $('phoneSheetBackdrop').classList.add('open');
+    if (typeof onMount === 'function') onMount($('phoneSheetBody'));
+  }
+
+  function closeSheet() {
+    $('phoneSheetBackdrop').classList.remove('open');
+  }
+
+  function openDialog(opts) {
+    if (state.stage !== 'phone') {
+      switchStage('phone');
+    }
+    $('phoneDialogTitle').textContent = opts.title || '提示';
+    $('phoneDialogDesc').innerHTML = opts.descHtml || '';
+    const cancelBtn = $('phoneDialogCancel');
+    const confirmBtn = $('phoneDialogConfirm');
+    cancelBtn.textContent = opts.cancelText || '取消';
+    confirmBtn.textContent = opts.confirmText || '确定';
+    confirmBtn.className = 'hds-dialog-btn ' + (opts.danger ? 'danger' : 'primary');
+
+    cancelBtn.onclick = function () {
+      closeDialog();
+      if (opts.onCancel) opts.onCancel();
+    };
+    confirmBtn.onclick = function () {
+      closeDialog();
+      if (opts.onConfirm) opts.onConfirm();
+    };
+
+    $('phoneDialogBackdrop').classList.add('open');
+    if (opts.onMount) opts.onMount($('phoneDialogDesc'));
+  }
+
+  function closeDialog() {
+    $('phoneDialogBackdrop').classList.remove('open');
+  }
+
+  /* ==========================================================================
+     8. Specific Business & Compliance Sheets (Iron Laws 2, 4, 5)
+     ========================================================================== */
+
+  // 8.1 Local Encryption Technical Sheet (14px Lock Icon Click)
+  function openSecuritySheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="sheet-row"><span>语音识别引擎</span><span style="color:var(--app-text-2)">Core Speech 离线模型</span></div>' +
+        '<div class="sheet-row"><span>存储加密算法</span><span class="num" style="color:var(--app-text-2)">HUKS AES-256-GCM</span></div>' +
+        '<div class="sheet-row"><span>近 30 天原文出站</span><span class="num" style="color:var(--brand);font-weight:600">0 B</span></div>' +
+        '<div class="sheet-row"><span>严格离线状态</span><span style="color:var(--app-text-2)">' + (state.strictOffline ? '已开启' : '按需授权') + '</span></div>' +
+      '</div>';
+    openSheet('端侧安全机制', html);
+  }
+
+  // 8.2 Desensitized Polish Sheet
+  function openPolishSheet() {
+    if (state.strictOffline) {
+      showToast('严格离线已开启');
+      return;
+    }
+    const m = getActiveMeeting();
+    if (!m) return;
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="sheet-row"><span>' + m.host + '</span><span class="num" style="color:var(--brand)">[人名_1]</span></div>' +
+        '<div class="sheet-row"><span class="num">45万元 / 120万元</span><span class="num" style="color:var(--brand)">[金额_1..2]</span></div>' +
+        '<div class="sheet-row"><span>' + m.location + '</span><span class="num" style="color:var(--brand)">[地点_1]</span></div>' +
+      '</div>' +
+      '<div style="background:var(--app-card);border:0.5px solid var(--app-sep);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--app-text-2);margin-bottom:16px">' +
+        '预览：由 [人名_1] 在 [地点_1] 主持召开会议，审议 [金额_1..2] 专项经费落实方案……' +
+      '</div>' +
+      '<button class="hds-primary-btn block" id="confirmPolishBtn">确认润色</button>';
+
+    openSheet('脱敏润色', html, body => {
+      const btn = body.querySelector('#confirmPolishBtn');
+      btn.onclick = function () {
+        btn.innerHTML = '<span class="step-dots" style="--brand:#fff"><i style="background:#fff"></i><i style="background:#fff"></i><i style="background:#fff"></i></span>';
+        pulseLockBadges();
+        setTimeout(() => {
+          m.polished = true;
+          state.studioView = 'doc';
+          closeSheet();
+          renderAll();
+          showToast('已完成润色并回填');
+        }, 700);
+      };
+    });
+  }
+
+  // 8.3 Export Sheet
+  function openExportSheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="hds-list-item" data-fmt="Word 公文 (.docx)"><div class="hds-item-main"><div class="hds-item-title">Word 公文 (.docx)</div><div class="hds-item-meta">GB/T 9704 版式</div></div><span style="color:var(--brand);font-size:13px">导出</span></div>' +
+        '<div class="hds-list-item" data-fmt="PDF 归档 (.pdf)"><div class="hds-item-main"><div class="hds-item-title">PDF 归档 (.pdf)</div><div class="hds-item-meta">含防伪暗水印</div></div><span style="color:var(--brand);font-size:13px">导出</span></div>' +
+        '<div class="hds-list-item" data-fmt="纯文本 (.txt)"><div class="hds-item-main"><div class="hds-item-title">纯文本 (.txt)</div><div class="hds-item-meta">转写流与时间轴</div></div><span style="color:var(--brand);font-size:13px">导出</span></div>' +
+      '</div>';
+    openSheet('导出文稿', html, body => {
+      body.querySelectorAll('[data-fmt]').forEach(item => {
+        item.onclick = function () {
+          closeSheet();
+          showToast('已导出 ' + item.dataset.fmt);
+        };
+      });
+    });
+  }
+
+  // 8.4 Import Audio Sheet
+  function openImportSheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="hds-list-item" data-file="市委专题汇报录音.m4a"><div class="hds-item-main"><div class="hds-item-title">市委专题汇报录音.m4a</div><div class="hds-item-meta num">18.4 MB · 21:06</div></div><span style="color:var(--brand);font-size:13px">导入</span></div>' +
+        '<div class="hds-list-item" data-file="供应链季度议价.wav"><div class="hds-item-main"><div class="hds-item-title">供应链季度议价.wav</div><div class="hds-item-meta num">34.2 MB · 37:45</div></div><span style="color:var(--brand);font-size:13px">导入</span></div>' +
+      '</div>';
+    openSheet('导入音频', html, body => {
+      body.querySelectorAll('[data-file]').forEach(item => {
+        item.onclick = function () {
+          const fname = item.dataset.file.replace(/\.\w+$/, '');
+          const newId = 'm' + Date.now();
+          state.meetings.unshift({
+            id: newId,
+            title: fname,
+            category: fname.includes('汇报') ? 'gov' : 'meeting',
+            time: '刚刚',
+            duration: '21:06',
+            speakersCount: 3,
+            locked: true,
+            status: '已成稿',
+            docCode: '专纪〔2026〕25号',
+            location: '二号会议室',
+            host: '王建国',
+            attendees: '相关业务负责人',
+            polished: false,
+            segments: [
+              { id: newId + '_1', spkIdx: 1, spkKey: 'spk1', time: '01:12', barIdx: 8, marked: true, text: '本阶段重点核验离线归档流程，确保 <span class="entity-mark">12月10日</span> 前全部达标。' },
+              { id: newId + '_2', spkIdx: 2, spkKey: 'spk2', time: '09:45', barIdx: 24, marked: false, text: '各节点配套设备已到位，预算执行率 <span class="entity-mark">94%</span>。' }
+            ],
+            todos: [
+              { id: newId + '_t1', text: '完成离线归档达标验收（12月10日）', done: false }
+            ]
+          });
+          state.activeMeetingId = newId;
+          closeSheet();
+          pulseLockBadges();
+          renderAll();
+          showToast('已完成端侧转写');
+        };
+      });
+    });
+  }
+
+  // 8.5 Speaker Rename Sheet
+  function openSpeakerSheet(spkKey) {
+    const current = state.speakers[spkKey] || '';
+    const html =
+      '<div class="hds-search" style="margin-bottom:14px">' +
+        '<input type="text" id="spkRenameInput" value="' + current + '" placeholder="输入发言人姓名" maxlength="12">' +
+      '</div>' +
+      '<button class="hds-primary-btn block" id="saveSpkBtn">保存姓名</button>';
+    openSheet('发言人命名', html, body => {
+      const inp = body.querySelector('#spkRenameInput');
+      inp.focus();
+      body.querySelector('#saveSpkBtn').onclick = function () {
+        const val = inp.value.trim();
+        if (val) {
+          state.speakers[spkKey] = val;
+          closeSheet();
+          renderAll();
+          showToast('已全局替换姓名');
+        }
+      };
+    });
+  }
+
+  // 8.6 Membership Upgrade Sheet (Iron Law 5 Group 1)
+  function openMembershipSheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="sheet-row"><span>离线实时转写时长</span><span style="color:var(--app-text-2)">免费 180分/月 · <strong style="color:var(--brand)">Pro 无限</strong></span></div>' +
+        '<div class="sheet-row"><span>GB/T 9704 公文模板</span><span style="color:var(--app-text-2)">免费 2 套 · <strong style="color:var(--brand)">Pro 全套</strong></span></div>' +
+        '<div class="sheet-row"><span>Word 标准排版导出</span><span style="color:var(--brand);font-weight:600">Pro 专享</span></div>' +
+      '</div>' +
+      '<div class="plan-grid">' +
+        '<button class="plan-pill' + (state.selectedPlan === 'yearly' ? ' selected' : '') + '" data-plan="yearly">' +
+          '<div style="font-size:12px;color:var(--app-text-2)">年度订阅</div>' +
+          '<div class="num" style="font-size:20px;font-weight:700;margin-top:2px">¥128</div>' +
+        '</button>' +
+        '<button class="plan-pill' + (state.selectedPlan === 'monthly' ? ' selected' : '') + '" data-plan="monthly">' +
+          '<div style="font-size:12px;color:var(--app-text-2)">月度订阅</div>' +
+          '<div class="num" style="font-size:20px;font-weight:700;margin-top:2px">¥18</div>' +
+        '</button>' +
+      '</div>' +
+      '<button class="hds-primary-btn block" id="btnBuyPro">' + (state.isPro ? '已开通密记 Pro' : '立即开通') + '</button>' +
+      '<div style="display:flex;justify-content:center;gap:16px;margin-top:14px;font-size:12.5px;color:var(--app-text-2)">' +
+        '<button id="btnRestorePurchase" style="color:var(--brand)">恢复购买</button>' +
+        '<span>·</span>' +
+        '<button id="btnMemberTerms" style="color:var(--app-text-2)">《会员服务协议》</button>' +
+      '</div>';
+
+    openSheet('密记 Pro', html, body => {
+      body.querySelectorAll('.plan-pill').forEach(p => {
+        p.onclick = function () {
+          state.selectedPlan = p.dataset.plan;
+          openMembershipSheet();
+        };
+      });
+      body.querySelector('#btnBuyPro').onclick = function () {
+        state.isPro = true;
+        closeSheet();
+        renderAll();
+        showToast('已开通密记 Pro');
+      };
+      body.querySelector('#btnRestorePurchase').onclick = function () {
+        state.isPro = true;
+        closeSheet();
+        renderAll();
+        showToast('已恢复历史订阅');
+      };
+      body.querySelector('#btnMemberTerms').onclick = function () {
+        openLegalSheet('memberTerms');
+      };
+    });
+  }
+
+  // 8.7 System Permissions Sheet (Iron Law 5 Group 3)
+  function openPermissionsSheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="sheet-row"><div><div style="font-weight:500">麦克风</div><div style="font-size:12px;color:var(--app-text-3)">采集现场会议音频用于端侧转写</div></div><span style="font-size:12px;color:var(--brand)">仅使用时</span></div>' +
+        '<div class="sheet-row"><div><div style="font-weight:500">本地媒体与文件</div><div style="font-size:12px;color:var(--app-text-3)">导入音频及导出 Word / PDF</div></div><span style="font-size:12px;color:var(--brand)">按需调用</span></div>' +
+        '<div class="sheet-row"><div><div style="font-weight:500">日历与提醒</div><div style="font-size:12px;color:var(--app-text-3)">写入会议抽取的督办事项</div></div><span style="font-size:12px;color:var(--app-text-2)">可选</span></div>' +
+        '<div class="sheet-row"><div><div style="font-weight:500">生物特征识别</div><div style="font-size:12px;color:var(--app-text-3)">解锁涉密加锁纪要</div></div><span style="font-size:12px;color:var(--brand)">仅使用时</span></div>' +
+      '</div>';
+    openSheet('系统权限管理', html);
+  }
+
+  // 8.8 Legal Documents & Lists Sheets (Iron Law 5 Group 4)
+  function openLegalSheet(type) {
+    const map = {
+      terms: {
+        title: '用户协议',
+        html:
+          '<div class="clause-article">' +
+            '<h4>一、服务范围</h4><p>密记（MeetScribe）为您提供基于 HarmonyOS NEXT 端侧语音识别的会议记录、说话人分段与规范公文排版工具服务。</p>' +
+            '<h4>二、合法合规使用</h4><p>您在开启会议录音前，应依法告知与会人员并取得必要同意，不得将本应用用于窃听或侵犯他人合法权益的场景。</p>' +
+            '<h4>三、知识产权归属</h4><p>您通过本应用录制、编辑生成的全部音频、转写文本及公文成稿，其所有权与知识产权均归您本人或所在单位所有。</p>' +
+          '</div>'
+      },
+      privacy: {
+        title: '隐私政策',
+        html:
+          '<div class="clause-article">' +
+            '<h4>一、信息收集范围</h4><p>默认离线模式下，音频流与转写文本 100% 在本机 NPU/CPU 完成推理，不向任何服务器上传原始录音或纪要正文。</p>' +
+            '<h4>二、本地存储与加密说明</h4><p>所有分片音频与结构化数据库均采用 HUKS 硬件密钥库托管的 AES-256-GCM 算法加密存储于应用沙箱内。</p>' +
+            '<h4>三、权限撤回与数据销毁</h4><p>您可随时前往系统设置撤回麦克风等授权，亦可通过「抹除全部本地数据」不可逆销毁本机全部密钥与记录。</p>' +
+            '<h4>四、未成年人保护</h4><p>本产品主要面向政企与商务办公人群；若未满 14 周岁未成年人使用，须在监护人阅读并同意本政策后进行。</p>' +
+          '</div>'
+      },
+      collected: {
+        title: '个人信息收集清单',
+        html:
+          '<div class="sheet-table-group">' +
+            '<div class="sheet-row"><span>音频流数据</span><span style="color:var(--app-text-2)">仅本机沙箱存储</span></div>' +
+            '<div class="sheet-row"><span>应用内购订单号</span><span style="color:var(--app-text-2)">华为 IAP 订阅核验</span></div>' +
+            '<div class="sheet-row"><span>单次脱敏占位文本</span><span style="color:var(--app-text-2)">仅主动点击润色时发送</span></div>' +
+          '</div>'
+      },
+      sdk: {
+        title: '第三方信息共享清单',
+        html:
+          '<div class="sheet-table-group">' +
+            '<div class="sheet-row"><span>第三方广告 SDK</span><span style="color:var(--brand);font-weight:600">0 接入</span></div>' +
+            '<div class="sheet-row"><span>第三方行为统计 SDK</span><span style="color:var(--brand);font-weight:600">0 接入</span></div>' +
+            '<div class="sheet-row"><span>华为 IAP Kit</span><span style="color:var(--app-text-2)">仅核验会员订阅状态</span></div>' +
+          '</div>'
+      },
+      memberTerms: {
+        title: '会员服务协议',
+        html:
+          '<div class="clause-article">' +
+            '<h4>一、订阅周期与续费</h4><p>通过华为应用内支付（IAP Kit）开通按月或按年订阅，到期前 24 小时可随时在华为账号中心取消自动续费。</p>' +
+            '<h4>二、到期数据保留</h4><p>会员到期降级为免费版后，本机历史录音与已生成的公文数据完整保留，绝不删除或锁定查阅权限。</p>' +
+          '</div>'
+      }
+    };
+    const item = map[type] || map.terms;
+    openSheet(item.title, item.html);
+  }
+
+  // 8.9 Feedback Sheet
+  function openFeedbackSheet() {
+    const html =
+      '<div class="hds-search" style="height:84px;border-radius:14px;align-items:flex-start;padding:10px 12px;margin-bottom:14px">' +
+        '<textarea id="fbTextarea" placeholder="请简述遇到的问题或公文模板建议…" style="width:100%;height:100%;resize:none;font-size:13.5px;color:var(--app-text)"></textarea>' +
+      '</div>' +
+      '<button class="hds-primary-btn block" id="submitFeedbackBtn">提交反馈</button>';
+    openSheet('意见反馈', html, body => {
+      body.querySelector('#submitFeedbackBtn').onclick = function () {
+        closeSheet();
+        showToast('感谢您的反馈');
+      };
+    });
+  }
+
+  // 8.10 First-Launch Compliance CustomDialog (Iron Law 5 Group 3)
+  function openConsentDialog() {
+    openDialog({
+      title: '温馨提示',
+      descHtml:
+        '欢迎使用密记。本应用采用端侧离线语音引擎处理会议录音，音频与纪要默认使用设备硬件密钥加密保存在本机，仅在录音时调用麦克风权限。<br><br>' +
+        '请您阅读并了解 <span class="inline-link" data-dlg-legal="terms">《用户协议》</span> 与 <span class="inline-link" data-dlg-legal="privacy">《隐私政策》</span>。',
+      cancelText: '不同意并退出',
+      confirmText: '同意并继续',
+      onMount: function (descEl) {
+        descEl.querySelectorAll('[data-dlg-legal]').forEach(link => {
+          link.onclick = function () {
+            closeDialog();
+            openLegalSheet(link.dataset.dlgLegal);
+          };
+        });
+      },
+      onCancel: function () { showToast('已模拟退出应用'); },
+      onConfirm: function () { showToast('已完成合规授权'); }
+    });
+  }
+
+  // 8.11 Minimalist Xiaoyi Intent Sheet (Home Bar Click)
+  function openXiaoyiSheet() {
+    const html =
+      '<div class="sheet-table-group">' +
+        '<div class="hds-list-item" data-xy="rec"><div class="hds-item-main"><div class="hds-item-title">开始录音</div></div><span style="color:var(--brand);font-size:13px">执行</span></div>' +
+        '<div class="hds-list-item" data-xy="gov"><div class="hds-item-main"><div class="hds-item-title">切换红头通知</div></div><span style="color:var(--brand);font-size:13px">执行</span></div>' +
+        '<div class="hds-list-item" data-xy="budget"><div class="hds-item-main"><div class="hds-item-title">检索预算会议</div></div><span style="color:var(--brand);font-size:13px">执行</span></div>' +
+      '</div>';
+    openSheet('小艺意图', html, body => {
+      body.querySelectorAll('[data-xy]').forEach(item => {
+        item.onclick = function () {
+          const cmd = item.dataset.xy;
+          closeSheet();
+          executeIntent(cmd);
+        };
+      });
+    });
+  }
+
+  function executeIntent(cmd) {
+    if (cmd === 'rec' || cmd === 'start') {
+      state.isRecording = true;
+      state.isPlaying = true;
+      state.studioView = 'stream';
+      switchStage('phone');
+      switchTab('studio');
+      showToast('已启动离线录音');
+    } else if (cmd === 'gov') {
+      state.docTemplate = 'notice';
+      state.studioView = 'doc';
+      switchStage('phone');
+      switchTab('studio');
+      showToast('已套用红头通知');
+    } else if (cmd === 'budget' || cmd === 'search') {
+      state.search = '预算';
+      $('recordSearchInput').value = '预算';
+      $('recordSearchClear').classList.add('visible');
+      switchStage('phone');
+      switchTab('records');
+      showToast('已筛选预算相关纪要');
+    }
+  }
+
+  /* ==========================================================================
+     9. Wire Static DOM Listeners & Live Acoustic Timer
+     ========================================================================== */
+  function initEvents() {
+    // Workbench Header
+    document.querySelectorAll('.wb-seg-btn').forEach(btn => {
+      btn.onclick = function () { switchStage(btn.dataset.stage); };
+    });
+
+    $('wbThemeBtn').onclick = function () {
+      applyTheme(state.theme === 'light' ? 'dark' : 'light');
+    };
+
+    $('wbSpecBtn').onclick = function () {
+      $('specModalBackdrop').classList.add('open');
+    };
+    $('closeSpecModalBtn').onclick = function () {
+      $('specModalBackdrop').classList.remove('open');
+    };
+    $('specModalBackdrop').onclick = function (e) {
+      if (e.target === $('specModalBackdrop')) $('specModalBackdrop').classList.remove('open');
+    };
+
+    // Bottom 3 Tabs
+    document.querySelectorAll('.hds-tab-btn').forEach(btn => {
+      btn.onclick = function () { switchTab(btn.dataset.tab); };
+    });
+
+    //Status Bar Live Capsule
+    $('phoneLiveCapsule').onclick = function () { switchTab('studio'); };
+
+    // Lock Badges
+    $('navLockBadge').onclick = openSecuritySheet;
+    $('studioLockBadge').onclick = openSecuritySheet;
+    $('foldLockBtn').onclick = openSecuritySheet;
+
+    // Tab 1 Actions
+    $('btnOpenImport').onclick = openImportSheet;
+    $('btnStartNewRec').onclick = function () {
+      state.isRecording = true;
+      state.isPlaying = true;
+      state.studioView = 'stream';
+      switchTab('studio');
+      showToast('开始端侧录音');
+    };
+
+    const searchInp = $('recordSearchInput');
+    const clearBtn = $('recordSearchClear');
+    searchInp.oninput = function () {
+      state.search = searchInp.value;
+      clearBtn.classList.toggle('visible', state.search.length > 0);
+      renderRecords();
+    };
+    clearBtn.onclick = function () {
+      state.search = '';
+      searchInp.value = '';
+      clearBtn.classList.remove('visible');
+      renderRecords();
+    };
+
+    document.querySelectorAll('#recordFilterSeg .hds-segment-btn').forEach(btn => {
+      btn.onclick = function () {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('#recordFilterSeg .hds-segment-btn').forEach(b => {
+          b.classList.toggle('active', b === btn);
+        });
+        renderRecords();
+      };
+    });
+
+    // Tab 2 Actions
+    $('btnOpenPolish').onclick = openPolishSheet;
+    $('btnOpenExport').onclick = openExportSheet;
+    $('foldPolishBtn').onclick = openPolishSheet;
+    $('foldExportBtn').onclick = openExportSheet;
+
+    $('btnTogglePlayRec').onclick = function () {
+      state.isPlaying = !state.isPlaying;
+      renderStudioAndFold();
+    };
+    $('foldPlayBtn').onclick = function () {
+      state.isPlaying = !state.isPlaying;
+      renderStudioAndFold();
+    };
+
+    $('btnModeSwitch').onclick = function () {
+      state.isRecording = !state.isRecording;
+      state.isPlaying = state.isRecording;
+      if (!state.isRecording) {
+        state.studioView = 'doc';
+        pulseLockBadges();
+        showToast('已生成规范纪要');
+      } else {
+        state.studioView = 'stream';
+        showToast('继续实时录音');
+      }
+      renderStudioAndFold();
+    };
+
+    $('btnCycleSpeed').onclick = function () {
+      if (state.isRecording) return;
+      state.speedIdx = (state.speedIdx + 1) % state.speeds.length;
+      renderStudioAndFold();
+    };
+
+    $('btnAddMark').onclick = function () {
+      const m = getActiveMeeting();
+      if (!m || !m.segments.length) return;
+      const target = m.segments.find(s => s.id === state.activeSegId) || m.segments[m.segments.length - 1];
+      target.marked = true;
+      renderStudioAndFold();
+      showToast('已打点 ' + target.time);
+    };
+
+    document.querySelectorAll('#studioViewSeg .hds-segment-btn').forEach(btn => {
+      btn.onclick = function () {
+        state.studioView = btn.dataset.sview;
+        renderStudioAndFold();
+      };
+    });
+
+    // Tab 3 Settings & Compliance
+    $('rowMembership').onclick = openMembershipSheet;
+
+    $('toggleDarkTheme').onclick = function () {
+      applyTheme(state.theme === 'light' ? 'dark' : 'light');
+    };
+
+    $('toggleLiveView').onclick = function () {
+      state.liveViewEnabled = !state.liveViewEnabled;
+      $('toggleLiveView').classList.toggle('on', state.liveViewEnabled);
+      $('toggleLiveView').setAttribute('aria-checked', String(state.liveViewEnabled));
+      renderStudioAndFold();
+    };
+
+    $('toggleStrictOffline').onclick = function () {
+      state.strictOffline = !state.strictOffline;
+      $('toggleStrictOffline').classList.toggle('on', state.strictOffline);
+      $('toggleStrictOffline').setAttribute('aria-checked', String(state.strictOffline));
+      pulseLockBadges();
+      showToast(state.strictOffline ? '严格离线已开启' : '严格离线已关闭');
+    };
+
+    $('rowPermissions').onclick = openPermissionsSheet;
+    $('rowConsentPreview').onclick = openConsentDialog;
+    $('rowExportBackup').onclick = function () {
+      pulseLockBadges();
+      showToast('已导出加密备份 (.msbak)');
+    };
+
+    $('rowWipeData').onclick = function () {
+      openDialog({
+        title: '抹除全部本地数据',
+        descHtml: '此操作将不可逆销毁本机全部加密录音分片、转写记录与公文文稿。确认继续吗？',
+        cancelText: '取消',
+        confirmText: '确认抹除',
+        danger: true,
+        onConfirm: function () {
+          state.meetings = [];
+          state.isRecording = false;
+          state.isPlaying = false;
+          switchTab('records');
+          showToast('已安全抹除本地数据');
+        }
+      });
+    };
+
+    document.querySelectorAll('[data-legal]').forEach(row => {
+      row.onclick = function () { openLegalSheet(row.dataset.legal); };
+    });
+
+    $('rowFeedback').onclick = openFeedbackSheet;
+
+    // Sheet Close & Backdrop
+    $('phoneSheetClose').onclick = closeSheet;
+    $('phoneSheetBackdrop').onclick = function (e) {
+      if (e.target === $('phoneSheetBackdrop')) closeSheet();
+    };
+
+    // Home Indicator -> Xiaoyi Intent Sheet
+    $('phoneHomeBar').onclick = openXiaoyiSheet;
+    $('foldHomeBar').onclick = openXiaoyiSheet;
+
+    // Stage 3 Kits Interactions
+    $('kitQuickRecBtn').onclick = function () { executeIntent('start'); };
+    $('kitMarkBtn').onclick = function () {
+      switchStage('phone');
+      switchTab('studio');
+      $('btnAddMark').click();
+    };
+    $('kitOpenStudioBtn').onclick = function () {
+      switchStage('phone');
+      switchTab('studio');
+    };
+    $('kitJumpRecords').onclick = function () {
+      switchStage('phone');
+      switchTab('records');
+    };
+    document.querySelectorAll('[data-intent]').forEach(row => {
+      row.onclick = function () { executeIntent(row.dataset.intent); };
+    });
+
+    // Live Acoustic Waveform & Streaming Ticker
+    setInterval(() => {
+      if (!state.isPlaying) return;
+      state.seconds += 1;
+      if (!state.isRecording) {
+        state.playBarIdx = (state.playBarIdx + 1) % WAVE_HEIGHTS.length;
+      } else {
+        state.playBarIdx = Math.min(WAVE_HEIGHTS.length - 1, 32 + (state.seconds % 9));
+        // Append realistic streaming utterance every 9 seconds while live recording
+        if (state.seconds % 9 === 0) {
+          const m = getActiveMeeting();
+          if (m && m.segments.length < 7) {
+            const sample = LIVE_STREAM_POOL[state.streamCursor % LIVE_STREAM_POOL.length];
+            state.streamCursor += 1;
+            const newId = 'live_' + state.seconds;
+            m.segments.push({
+              id: newId,
+              spkIdx: sample.spkIdx,
+              spkKey: sample.spkKey,
+              time: formatMS(state.seconds),
+              barIdx: 38,
+              marked: false,
+              text: sample.text
+            });
+            state.activeSegId = newId;
+            const plain = sample.text.replace(/<[^>]+>/g, '');
+            const spkName = state.speakers[sample.spkKey] || '发言人';
+            const kitLine = $('kitLatestLine');
+            if (kitLine) kitLine.textContent = spkName + '：' + plain;
+          }
+        }
+      }
+      renderStudioAndFold();
+    }, 1000);
+
+    // Subtle 240ms physical wave animation when actively recording
+    setInterval(() => {
+      if (state.isPlaying && state.isRecording) {
+        const m = getActiveMeeting();
+        renderWaveBars($('phoneWaveTrack'), m, false);
+        renderWaveBars($('foldWaveTrack'), m, true);
+      }
+    }, 240);
+  }
+
+  initEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>

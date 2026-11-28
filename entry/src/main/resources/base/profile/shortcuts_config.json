@@ -1,0 +1,32 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "start_record",
+      "label": "$string:shortcut_start_record",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "tech.zhongbei.meetscribe",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": { "menuCode": "start_record" }
+        }
+      ]
+    },
+    {
+      "shortcutId": "search_budget",
+      "label": "$string:shortcut_search",
+      "icon": "$media:foreground",
+      "visible": true,
+      "wants": [
+        {
+          "bundleName": "tech.zhongbei.meetscribe",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": { "menuCode": "search", "query": "预算" }
+        }
+      ]
+    }
+  ]
+}

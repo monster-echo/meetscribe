@@ -1,0 +1,36 @@
+# Build outputs
+build/
+entry/build/
+entry/.cxx/
+**/.cxx/
+*.hap
+*.app
+*.hsp
+*.har
+
+# Dependencies
+oh_modules/
+node_modules/
+
+# Hvigor cache / logs
+.hvigor/
+.hvigor/
+local.properties
+
+# Signing materials
+*.p7b
+*.p12
+*.cer
+*.csr
+*.keystore
+*.jks
+
+# IDE / OS
+.idea/
+.DS_Store
+
+# Local captures
+docs/screenshots/
+
+# Local emulator/device test artifacts
+artifacts/

@@ -376,6 +376,46 @@ struct Index {
     .height('100%')
   }
 
+  @Builder
+  privacySheet() {
+    PrivacyConsentDialog({
+      onAccept: () => { this.store.acceptPrivacy(); },
+      onDecline: () => {
+        const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+        context.terminateSelf();
+      },
+      onOpenLegal: (kind: string) => { this.store.openLegal(kind); }
+    })
+  }
+
+  @Builder
+  onboardingSheet() {
+    OnboardingOverlay({ onDone: () => { this.store.completeOnboarding(); } })
+  }
+
+  private rootSheetVisible(): boolean {
+    return this.store.sheet !== 'none'
+      || (this.store.initialized && !this.store.settings.privacyAccepted)
+      || this.store.showOnboarding;
+  }
+
+  private rootSheetHeight(): SheetSize | number | string {
+    if (this.store.initialized && !this.store.settings.privacyAccepted) return '86%';
+    if (this.store.showOnboarding) return SheetSize.FIT_CONTENT;
+    return this.sheetHeight();
+  }
+
+  @Builder
+  rootSheet() {
+    if (this.store.initialized && !this.store.settings.privacyAccepted) {
+      this.privacySheet()
+    } else if (this.store.showOnboarding) {
+      this.onboardingSheet()
+    } else {
+      this.sheetBuilder()
+    }
+  }
+
   build() {
     Stack() {
       if (Layout.useSidebar(this.store.currentBreakpoint)) {
@@ -425,19 +465,6 @@ struct Index {
         .height('100%')
       }
 
-      if (this.store.initialized && !this.store.settings.privacyAccepted) {
-        PrivacyConsentDialog({
-          onAccept: () => { this.store.acceptPrivacy(); },
-          onDecline: () => {
-            const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
-            context.terminateSelf();
-          },
-          onOpenLegal: (kind: string) => { this.store.openLegal(kind); }
-        })
-      } else if (this.store.showOnboarding) {
-        OnboardingOverlay({ onDone: () => { this.store.completeOnboarding(); } })
-      }
-
       if (this.store.settings.privacyAccepted && this.store.dialog !== 'none') {
         this.dialogOverlay()
       }
@@ -451,11 +478,13 @@ struct Index {
     .onAreaChange((oldArea: Area, newArea: Area) => {
       this.store.updateWindow(Number(newArea.width));
     })
-    .bindSheet(this.store.sheet !== 'none', this.sheetBuilder(), {
-      height: this.sheetHeight(),
+    .bindSheet(this.rootSheetVisible(), this.rootSheet(), {
+      height: this.rootSheetHeight(),
       dragBar: true,
       showClose: false,
-      backgroundColor: $r('app.color.bg_canvas'),
+      preferType: SheetType.BOTTOM,
+      backgroundColor: this.store.initialized && !this.store.settings.privacyAccepted
+        ? $r('app.color.bg_elevated') : $r('app.color.bg_canvas'),
       onDisappear: () => {
         if (this.store.sheet !== 'none') this.store.sheet = 'none';
       }

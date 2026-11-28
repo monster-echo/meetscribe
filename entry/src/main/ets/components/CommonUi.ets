@@ -257,7 +257,7 @@ export struct SheetTitleBar {
       .onClick(() => this.onClose())
     }
     .width('100%')
-    .padding({ left: 20, right: 16, top: 4, bottom: 12 })
+    .padding({ left: 20, right: 16, top: 8, bottom: 12 })
   }
 }
 

@@ -239,6 +239,74 @@ struct Index {
   }
 
   @Builder
+  dialogSheet() {
+    Column({ space: 16 }) {
+      if (this.store.dialog === 'wipe') {
+        this.dialogCard('抹除全部本地数据', '此操作将不可逆销毁本机全部加密录音分片、转写记录与公文文稿，且无法恢复。确认继续吗？')
+        Row({ space: 10 }) {
+          this.dialogButton('取消', false, false, () => { this.store.dialog = 'none'; })
+          this.dialogButton('确认抹除', true, true, () => { this.store.wipeAll(); })
+        }
+        .width('100%')
+      } else if (this.store.dialog === 'deleteMeeting') {
+        this.dialogCard('删除会议', `确认删除「${this.pendingMeetingTitle()}」？加密音频分片与转写、公文都会一并删除。`)
+        Row({ space: 10 }) {
+          this.dialogButton('取消', false, false, () => { this.store.dialog = 'none'; })
+          this.dialogButton('删除', true, true, () => { this.store.deleteMeeting(this.store.pendingDeleteId); })
+        }
+        .width('100%')
+      } else if (this.store.dialog === 'recovery') {
+        this.dialogCard('发现未完成的会议录音',
+          `「${this.recoveryTitle()}」已加密分片落盘 ${this.recoveryChunks()} 段，可恢复继续整理。`)
+        Row({ space: 10 }) {
+          this.dialogButton('丢弃', false, true, () => { this.store.discardPending(); })
+          this.dialogButton('恢复', true, false, () => { this.store.recoverPending(); })
+        }
+        .width('100%')
+      } else if (this.store.dialog === 'permissionDenied') {
+        this.dialogCard('需要麦克风权限', '未获得麦克风权限，无法开始端侧录音。你仍可查看已有会议与示例，并在系统设置中重新开启权限。')
+        Row({ space: 10 }) {
+          this.dialogButton('知道了', true, false, () => { this.store.dialog = 'none'; })
+        }
+        .width('100%')
+      } else if (this.store.dialog === 'consent') {
+        this.dialogCard('温馨提示', '密记采用端侧离线语音引擎处理会议录音，音频与纪要默认使用设备硬件密钥加密保存在本机，仅在录音时调用麦克风权限。')
+        Text() {
+          Span('查看 ')
+          Span('《用户协议》')
+            .fontColor($r('app.color.brand_primary'))
+            .onClick(() => {
+              this.store.dialog = 'none';
+              this.store.openLegal('terms');
+            })
+          Span(' 与 ')
+          Span('《隐私政策》')
+            .fontColor($r('app.color.brand_primary'))
+            .onClick(() => {
+              this.store.dialog = 'none';
+              this.store.openLegal('privacy');
+            })
+        }
+        .fontSize(13)
+        .fontColor($r('app.color.text_secondary'))
+        .width('100%')
+        Row({ space: 10 }) {
+          this.dialogButton('关闭', false, false, () => { this.store.dialog = 'none'; })
+          if (!this.store.settings.privacyAccepted) {
+            this.dialogButton('同意并继续', true, false, () => {
+              this.store.dialog = 'none';
+              this.store.acceptPrivacy();
+            })
+          }
+        }
+        .width('100%')
+      }
+    }
+    .width('100%')
+    .padding({ left: 22, right: 22, top: 24, bottom: 24 })
+  }
+
+  @Builder
   dialogOverlay() {
     Stack() {
       Column()
@@ -396,12 +464,14 @@ struct Index {
   private rootSheetVisible(): boolean {
     return this.store.sheet !== 'none'
       || (this.store.initialized && !this.store.settings.privacyAccepted)
-      || this.store.showOnboarding;
+      || this.store.showOnboarding
+      || this.store.dialog !== 'none';
   }
 
   private rootSheetHeight(): SheetSize | number | string {
     if (this.store.initialized && !this.store.settings.privacyAccepted) return '86%';
     if (this.store.showOnboarding) return SheetSize.FIT_CONTENT;
+    if (this.store.dialog !== 'none') return SheetSize.FIT_CONTENT;
     return this.sheetHeight();
   }
 
@@ -411,6 +481,8 @@ struct Index {
       this.privacySheet()
     } else if (this.store.showOnboarding) {
       this.onboardingSheet()
+    } else if (this.store.dialog !== 'none') {
+      this.dialogSheet()
     } else {
       this.sheetBuilder()
     }
@@ -465,9 +537,6 @@ struct Index {
         .height('100%')
       }
 
-      if (this.store.settings.privacyAccepted && this.store.dialog !== 'none') {
-        this.dialogOverlay()
-      }
       if (this.store.processing) {
         this.processingOverlay()
       }
